@@ -20,6 +20,8 @@ export type WaitlistResult =
 	| { ok: false; code: number; message: string };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const TECHNICAL_ERROR_MESSAGE =
+	'มีปัญหาทางเทคนิค ไม่สามารถดำเนินการต่อได้ กรุณาลองใหม่อีกครั้งภายหลัง';
 
 export function normalizeEmail(raw: string): string {
 	return raw.trim().toLowerCase();
@@ -51,47 +53,84 @@ export async function saveWaitlistEntry(payload: WaitlistPayload): Promise<Waitl
 		cfEnv?.GOOGLE_SHEETS_WEBHOOK_SECRET || processEnv?.GOOGLE_SHEETS_WEBHOOK_SECRET;
 
 	if (!webhookUrl) {
-		// Allow local preview without breaking the UX if Google Sheets Webhook is not configured yet
 		if (import.meta.env.DEV) {
-			console.info('[waitlist:dev-mock]', payload);
+			console.info(
+				JSON.stringify({
+					event: 'waitlist_dev_mock',
+					creatorType: payload.creatorType,
+					preferredPlan: payload.preferredPlan
+				})
+			);
 			return {
 				ok: true,
 				status: 'demo_recorded',
 				message:
-					'บันทึกทดสอบในโหมด Dev แล้ว (ตั้งค่า GOOGLE_SHEETS_WEBHOOK_URL เพื่อบันทึกลง Google Sheet จริง)'
+					'ได้รับข้อมูลเรียบร้อยแล้ว! เมื่อเจนวิดีโอเสร็จ เราจะส่งลิงก์ดาวน์โหลดไปให้ทางอีเมลครับ'
 			};
 		}
+
+		console.error(
+			JSON.stringify({
+				event: 'waitlist_error',
+				reason: 'missing_webhook_url',
+				hasCfEnv: Boolean(cfEnv),
+				country: payload.country || null
+			})
+		);
 		return {
 			ok: false,
 			code: 503,
-			message: 'ระบบยังไม่เชื่อมต่อ Google Sheet กรุณาลองใหม่อีกครั้งภายหลัง'
+			message: TECHNICAL_ERROR_MESSAGE
 		};
 	}
 
-	const response = await fetch(webhookUrl, {
-		method: 'POST',
-		redirect: 'follow',
-		headers: {
-			'Content-Type': 'text/plain;charset=utf-8'
-		},
-		body: JSON.stringify({
-			secret: webhookSecret || undefined,
-			email: payload.email,
-			creator_type: payload.creatorType,
-			preferred_plan: payload.preferredPlan,
-			video_concept: payload.videoConcept?.trim().slice(0, 500) || '',
-			utm_source: payload.utmSource?.slice(0, 120) || '',
-			country: payload.country?.slice(0, 8) || ''
-		})
-	});
-
-	if (!response.ok) {
-		const errText = await response.text().catch(() => '');
-		console.error('[waitlist:google-sheets-http-error]', response.status, errText);
+	let response: Response;
+	try {
+		response = await fetch(webhookUrl, {
+			method: 'POST',
+			redirect: 'follow',
+			headers: {
+				'Content-Type': 'text/plain;charset=utf-8'
+			},
+			body: JSON.stringify({
+				secret: webhookSecret || undefined,
+				email: payload.email,
+				creator_type: payload.creatorType,
+				preferred_plan: payload.preferredPlan,
+				video_concept: payload.videoConcept?.trim().slice(0, 500) || '',
+				utm_source: payload.utmSource?.slice(0, 120) || '',
+				country: payload.country?.slice(0, 8) || ''
+			})
+		});
+	} catch (err) {
+		console.error(
+			JSON.stringify({
+				event: 'waitlist_error',
+				reason: 'webhook_network_error',
+				error: err instanceof Error ? err.message : String(err)
+			})
+		);
 		return {
 			ok: false,
 			code: 502,
-			message: 'ไม่สามารถบันทึกข้อมูลได้ชั่วคราว กรุณาลองใหม่อีกครั้ง'
+			message: TECHNICAL_ERROR_MESSAGE
+		};
+	}
+
+	if (!response.ok) {
+		const errText = await response.text().catch(() => '');
+		console.error(
+			JSON.stringify({
+				event: 'waitlist_error',
+				reason: 'webhook_http_error',
+				status: response.status,
+				bodyPreview: errText.slice(0, 300)
+			})
+		);
+		return {
+			ok: false,
+			code: 502,
+			message: TECHNICAL_ERROR_MESSAGE
 		};
 	}
 
@@ -99,12 +138,17 @@ export async function saveWaitlistEntry(payload: WaitlistPayload): Promise<Waitl
 	try {
 		data = (await response.json()) as { ok?: boolean; status?: string; error?: string };
 	} catch {
-		// If Google Apps Script returns non-JSON (e.g. misconfigured permissions)
-		console.error('[waitlist:google-sheets-non-json]');
+		console.error(
+			JSON.stringify({
+				event: 'waitlist_error',
+				reason: 'webhook_non_json_response',
+				status: response.status
+			})
+		);
 		return {
 			ok: false,
 			code: 502,
-			message: 'ไม่สามารถบันทึกข้อมูลได้ชั่วคราว กรุณาลองใหม่อีกครั้ง'
+			message: TECHNICAL_ERROR_MESSAGE
 		};
 	}
 
@@ -125,10 +169,16 @@ export async function saveWaitlistEntry(payload: WaitlistPayload): Promise<Waitl
 		};
 	}
 
-	console.error('[waitlist:google-sheets-app-error]', data.error);
+	console.error(
+		JSON.stringify({
+			event: 'waitlist_error',
+			reason: 'webhook_app_error',
+			error: data.error || 'unknown'
+		})
+	);
 	return {
 		ok: false,
 		code: 502,
-		message: 'ไม่สามารถบันทึกข้อมูลได้ชั่วคราว กรุณาลองใหม่อีกครั้ง'
+		message: TECHNICAL_ERROR_MESSAGE
 	};
 }
