@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+@theme {
+	--font-sans: "IBM Plex Sans Thai", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+	--font-display: "Plus Jakarta Sans", "IBM Plex Sans Thai", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+	html {
+		scroll-behavior: smooth;
+		font-family: var(--font-sans);
+	}
+}
+
+/* Modern Web Guidance: defer validation feedback until after interaction */
+.waitlist-input:is(:user-invalid, .user-invalid-fallback) {
+	border-color: #f87171;
+	background-color: rgb(127 29 29 / 0.25);
+}
+
+.waitlist-input:is(:user-invalid, .user-invalid-fallback) + .error-msg {
+	display: flex;
+}
+
+.waitlist-input:is(:user-valid, .user-valid-fallback) {
+	border-color: #34d399;
+}
+
+.error-msg {
+	display: none;
+}
+
+/* Accessible visually-hidden utility for polite live region announcer */
+.visually-hidden:where(:not(:focus-within, :active)) {
+	position: absolute !important;
+	clip-path: inset(50%) !important;
+	overflow: hidden !important;
+	width: 1px !important;
+	height: 1px !important;
+	margin: -1px !important;
+	padding: 0 !important;
+	border: 0 !important;
+	white-space: nowrap !important;
+}
