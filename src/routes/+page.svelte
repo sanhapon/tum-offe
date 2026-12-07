@@ -174,18 +174,22 @@
 </script>
 
 <svelte:head>
-	<title>ToonFlow TH — สร้างคลิปเว็บตูนพากย์ไทย แนวตั้ง ตัวละครหน้าไม่เพี้ยนด้วย AI</title>
+	<title>P3GO — สร้างคลิปเว็บตูนพากย์ไทย แนวตั้ง ตัวละครหน้าไม่เพี้ยนด้วย AI</title>
+	<link rel="canonical" href="https://p3go.com/" />
 	<meta
 		name="description"
 		content="เว็บ AI สร้างวิดีโอการ์ตูนสั้น/เว็บตูนพากย์ไทยแนวตั้ง สำหรับ TikTok, Reels และ Shorts ล็อกหน้าตัวละครไม่เพี้ยน เสียงพากย์ไทยธรรมชาติ + SFX ตบมุกคมๆ พาดหัวไทยไม่สระลอย"
 	/>
-	<meta property="og:title" content="ToonFlow TH — สร้างคลิปเว็บตูนพากย์ไทย แนวตั้ง ด้วย AI" />
+	<meta property="og:url" content="https://p3go.com/" />
+	<meta property="og:title" content="P3GO — สร้างคลิปเว็บตูนพากย์ไทย แนวตั้ง ด้วย AI" />
 	<meta
 		property="og:description"
 		content="ล็อกหน้าตัวละครประจำช่องไม่เพี้ยนทุกตอน พากย์ไทยธรรมชาติ + SFX ตบมุก พร้อมลง TikTok/Reels/Shorts ทันที"
 	/>
+	<meta property="og:image" content="https://p3go.com/images/characters/tum.webp" />
 	<meta property="og:type" content="website" />
 	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:image" content="https://p3go.com/images/characters/tum.webp" />
 </svelte:head>
 
 <div class="relative min-h-dvh overflow-x-clip bg-zinc-950 text-zinc-100">
@@ -205,7 +209,7 @@
 					▶
 				</span>
 				<span class="text-base sm:text-lg">
-					ToonFlow <span class="text-orange-400">TH</span>
+					P3<span class="text-orange-400">GO</span>
 				</span>
 			</a>
 
@@ -767,7 +771,7 @@
 
 	<footer class="border-t border-white/10 py-8 text-center text-xs text-zinc-500">
 		<div class="mx-auto max-w-6xl px-4 sm:px-6">
-			<p>© 2026 ToonFlow TH — Thai Webtoon Video-Gen SaaS (Phase 0 Early Access)</p>
+			<p>© 2026 P3GO — สร้างคลิปเว็บตูนพากย์ไทยแนวตั้งด้วย AI (p3go.com)</p>
 		</div>
 	</footer>
 

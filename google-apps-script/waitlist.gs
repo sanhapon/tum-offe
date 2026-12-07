@@ -2,7 +2,7 @@
  * Google Apps Script — Waitlist Webhook สำหรับ Google Sheets
  *
  * วิธีติดตั้ง (ใช้เวลา 1 นาที):
- * 1. สร้าง Google Sheet ใหม่ (ตั้งชื่ออะไรก็ได้ เช่น "ToonFlow Waitlist")
+ * 1. สร้าง Google Sheet ใหม่ (ตั้งชื่ออะไรก็ได้ เช่น "P3GO Waitlist")
  * 2. ไปที่เมนู Extensions (ส่วนขยาย) -> Apps Script
  * 3. ลบโค้ดเดิมออก แล้ววางโค้ดไฟล์นี้ทั้งหมดลงไป -> กด Save
  * 4. (แนะนำ) ตั้งค่า Secret เพื่อกันคนอื่นยิงตรง:
