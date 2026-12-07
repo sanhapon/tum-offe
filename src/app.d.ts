@@ -5,8 +5,8 @@ declare global {
 		interface Platform {
 			env: {
 				ASSETS: Fetcher;
-				SUPABASE_URL?: string;
-				SUPABASE_ANON_KEY?: string;
+				GOOGLE_SHEETS_WEBHOOK_URL?: string;
+				GOOGLE_SHEETS_WEBHOOK_SECRET?: string;
 			};
 			cf: CfProperties;
 			ctx: ExecutionContext;

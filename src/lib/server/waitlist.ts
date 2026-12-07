@@ -47,47 +47,78 @@ export async function saveWaitlistEntry(
 ): Promise<WaitlistResult> {
 	const processEnv = (globalThis as { process?: { env?: Record<string, string | undefined> } })
 		.process?.env;
-	const supabaseUrl = platformEnv?.SUPABASE_URL || processEnv?.SUPABASE_URL;
-	const supabaseAnonKey = platformEnv?.SUPABASE_ANON_KEY || processEnv?.SUPABASE_ANON_KEY;
+	const webhookUrl =
+		platformEnv?.GOOGLE_SHEETS_WEBHOOK_URL || processEnv?.GOOGLE_SHEETS_WEBHOOK_URL;
+	const webhookSecret =
+		platformEnv?.GOOGLE_SHEETS_WEBHOOK_SECRET || processEnv?.GOOGLE_SHEETS_WEBHOOK_SECRET;
 
-	if (!supabaseUrl || !supabaseAnonKey) {
-		// Allow local preview without breaking the UX if Supabase env is not configured yet
+	if (!webhookUrl) {
+		// Allow local preview without breaking the UX if Google Sheets Webhook is not configured yet
 		if (import.meta.env.DEV) {
 			console.info('[waitlist:dev-mock]', payload);
 			return {
 				ok: true,
 				status: 'demo_recorded',
-				message: 'บันทึกทดสอบในโหมด Dev แล้ว (ตั้งค่า SUPABASE_URL + SUPABASE_ANON_KEY เพื่อบันทึกลงฐานข้อมูลจริง)'
+				message:
+					'บันทึกทดสอบในโหมด Dev แล้ว (ตั้งค่า GOOGLE_SHEETS_WEBHOOK_URL เพื่อบันทึกลง Google Sheet จริง)'
 			};
 		}
 		return {
 			ok: false,
 			code: 503,
-			message: 'ระบบยังไม่เชื่อมต่อฐานข้อมูล กรุณาลองใหม่อีกครั้งภายหลัง'
+			message: 'ระบบยังไม่เชื่อมต่อ Google Sheet กรุณาลองใหม่อีกครั้งภายหลัง'
 		};
 	}
 
-	const endpoint = `${supabaseUrl.replace(/\/$/, '')}/rest/v1/waitlist`;
-
-	const response = await fetch(endpoint, {
+	const response = await fetch(webhookUrl, {
 		method: 'POST',
+		redirect: 'follow',
 		headers: {
-			'Content-Type': 'application/json',
-			apikey: supabaseAnonKey,
-			Authorization: `Bearer ${supabaseAnonKey}`,
-			Prefer: 'return=minimal'
+			'Content-Type': 'text/plain;charset=utf-8'
 		},
 		body: JSON.stringify({
+			secret: webhookSecret || undefined,
 			email: payload.email,
 			creator_type: payload.creatorType,
 			preferred_plan: payload.preferredPlan,
-			video_concept: payload.videoConcept?.trim().slice(0, 500) || null,
-			utm_source: payload.utmSource?.slice(0, 120) || null,
-			country: payload.country?.slice(0, 8) || null
+			video_concept: payload.videoConcept?.trim().slice(0, 500) || '',
+			utm_source: payload.utmSource?.slice(0, 120) || '',
+			country: payload.country?.slice(0, 8) || ''
 		})
 	});
 
-	if (response.ok) {
+	if (!response.ok) {
+		const errText = await response.text().catch(() => '');
+		console.error('[waitlist:google-sheets-http-error]', response.status, errText);
+		return {
+			ok: false,
+			code: 502,
+			message: 'ไม่สามารถบันทึกข้อมูลได้ชั่วคราว กรุณาลองใหม่อีกครั้ง'
+		};
+	}
+
+	let data: { ok?: boolean; status?: string; error?: string } = {};
+	try {
+		data = (await response.json()) as { ok?: boolean; status?: string; error?: string };
+	} catch {
+		// If Google Apps Script returns non-JSON (e.g. misconfigured permissions)
+		console.error('[waitlist:google-sheets-non-json]');
+		return {
+			ok: false,
+			code: 502,
+			message: 'ไม่สามารถบันทึกข้อมูลได้ชั่วคราว กรุณาลองใหม่อีกครั้ง'
+		};
+	}
+
+	if (data.ok && data.status === 'already_registered') {
+		return {
+			ok: true,
+			status: 'already_registered',
+			message: 'อีเมลนี้ลงทะเบียนไว้เรียบร้อยแล้วครับ เมื่อเจนวิดีโอเสร็จเราจะส่งลิงก์ไปให้ทางอีเมล'
+		};
+	}
+
+	if (data.ok) {
 		return {
 			ok: true,
 			status: 'created',
@@ -96,25 +127,7 @@ export async function saveWaitlistEntry(
 		};
 	}
 
-	// Duplicate email (PostgreSQL unique_violation 23505)
-	if (response.status === 409) {
-		return {
-			ok: true,
-			status: 'already_registered',
-			message: 'อีเมลนี้จองสิทธิ์ Early Access ไว้เรียบร้อยแล้วครับ เจอกันวันเปิดรอบแรก!'
-		};
-	}
-
-	const errText = await response.text().catch(() => '');
-	if (errText.includes('23505')) {
-		return {
-			ok: true,
-			status: 'already_registered',
-			message: 'อีเมลนี้จองสิทธิ์ Early Access ไว้เรียบร้อยแล้วครับ เจอกันวันเปิดรอบแรก!'
-		};
-	}
-
-	console.error('[waitlist:supabase-error]', response.status, errText);
+	console.error('[waitlist:google-sheets-app-error]', data.error);
 	return {
 		ok: false,
 		code: 502,

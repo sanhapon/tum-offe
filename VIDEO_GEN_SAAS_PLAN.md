@@ -93,7 +93,7 @@
 ---
 
 ## 5. Roadmap การเริ่มต้น (เลือกเริ่มได้ทันทีใน Trajectory ใหม่)
-- **เฟส 0 (Validate ตลาด — 3–7 วัน, งบ 0–300 บาท):** ทำหน้า Waitlist 1 หน้า (Cloudflare Workers + Supabase) ยิง TikTok Ads เบาๆ 200–300 บาทเทสต์กลุ่มครีเอเตอร์ว่ามีคนลงเมลอยากใช้กี่คน
+- **เฟส 0 (Validate ตลาด — 3–7 วัน, งบ 0–300 บาท):** ทำหน้า Waitlist 1 หน้า (Cloudflare Workers + Google Sheets) ยิง TikTok Ads เบาๆ 200–300 บาทเทสต์กลุ่มครีเอเตอร์ว่ามีคนลงเมลอยากใช้กี่คน
 - **เฟส 1 (สร้างแกน Agentic Pipeline บนเครื่อง — 3–5 วัน):** เขียน Python + LangGraph + Gemini API + FFmpeg ให้รัน 1 คำสั่งจบ (เอาไว้ปั้นคลิปช่องตั้มเองได้เลยด้วย)
 - **เฟส 2 (ย้ายขึ้น Cloud `0 บาท/เดือน` — 2–3 วัน):** ดีพลอย Worker ขึ้น Modal.com + Cloudflare R2 + Resend Email
 - **เฟส 3 (หน้าเว็บ MVP + เครดิต + Monitoring — 5–7 วัน):** Next.js/SvelteKit + Supabase Auth/Credits + PromptPay + Sentry/Langfuse/Telegram Alert
