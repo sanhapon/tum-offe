@@ -74,6 +74,7 @@ export async function saveWaitlistEntry(payload: WaitlistPayload): Promise<Waitl
 				event: 'waitlist_error',
 				reason: 'missing_webhook_url',
 				hasCfEnv: Boolean(cfEnv),
+				envKeys: cfEnv ? Object.keys(cfEnv) : [],
 				country: payload.country || null
 			})
 		);
