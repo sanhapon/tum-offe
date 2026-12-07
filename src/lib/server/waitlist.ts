@@ -1,3 +1,5 @@
+import { env as cfEnv } from 'cloudflare:workers';
+
 export const CREATOR_TYPES = ['comedy', 'review_shop', 'storytelling', 'education'] as const;
 export type CreatorType = (typeof CREATOR_TYPES)[number];
 
@@ -41,16 +43,12 @@ export function parsePreferredPlan(raw: unknown): PreferredPlan {
 	return 'free_first';
 }
 
-export async function saveWaitlistEntry(
-	payload: WaitlistPayload,
-	platformEnv?: App.Platform['env']
-): Promise<WaitlistResult> {
+export async function saveWaitlistEntry(payload: WaitlistPayload): Promise<WaitlistResult> {
 	const processEnv = (globalThis as { process?: { env?: Record<string, string | undefined> } })
 		.process?.env;
-	const webhookUrl =
-		platformEnv?.GOOGLE_SHEETS_WEBHOOK_URL || processEnv?.GOOGLE_SHEETS_WEBHOOK_URL;
+	const webhookUrl = cfEnv?.GOOGLE_SHEETS_WEBHOOK_URL || processEnv?.GOOGLE_SHEETS_WEBHOOK_URL;
 	const webhookSecret =
-		platformEnv?.GOOGLE_SHEETS_WEBHOOK_SECRET || processEnv?.GOOGLE_SHEETS_WEBHOOK_SECRET;
+		cfEnv?.GOOGLE_SHEETS_WEBHOOK_SECRET || processEnv?.GOOGLE_SHEETS_WEBHOOK_SECRET;
 
 	if (!webhookUrl) {
 		// Allow local preview without breaking the UX if Google Sheets Webhook is not configured yet

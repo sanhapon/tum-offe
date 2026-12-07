@@ -8,7 +8,7 @@ import {
 	saveWaitlistEntry
 } from '#lib/server/waitlist.ts';
 
-export const POST: RequestHandler = async ({ request, platform }) => {
+export const POST: RequestHandler = async ({ request }) => {
 	const contentType = request.headers.get('content-type') || '';
 	const wantsJson =
 		contentType.includes('application/json') ||
@@ -60,17 +60,14 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 		redirect(303, '/?error=invalid_email#waitlist');
 	}
 
-	const result = await saveWaitlistEntry(
-		{
-			email,
-			creatorType: parseCreatorType(rawCreatorType),
-			preferredPlan: parsePreferredPlan(rawPreferredPlan),
-			videoConcept: rawVideoConcept,
-			utmSource: rawUtmSource,
-			country: platform?.cf?.country ? String(platform.cf.country) : null
-		},
-		platform?.env
-	);
+	const result = await saveWaitlistEntry({
+		email,
+		creatorType: parseCreatorType(rawCreatorType),
+		preferredPlan: parsePreferredPlan(rawPreferredPlan),
+		videoConcept: rawVideoConcept,
+		utmSource: rawUtmSource,
+		country: request.headers.get('cf-ipcountry')
+	});
 
 	if (!result.ok) {
 		if (wantsJson) {
