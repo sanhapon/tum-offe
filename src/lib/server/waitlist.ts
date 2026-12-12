@@ -1,4 +1,4 @@
-import { env as cfEnv } from 'cloudflare:workers';
+import { env as cfEnv, waitUntil } from 'cloudflare:workers';
 
 export const CREATOR_TYPES = ['comedy', 'review_shop', 'storytelling', 'education'] as const;
 export type CreatorType = (typeof CREATOR_TYPES)[number];
@@ -43,6 +43,48 @@ export function parsePreferredPlan(raw: unknown): PreferredPlan {
 		return raw as PreferredPlan;
 	}
 	return 'free_first';
+}
+
+async function triggerModalRender(
+	payload: WaitlistPayload,
+	modalUrl: string,
+	modalSecret?: string
+): Promise<void> {
+	try {
+		const headers: Record<string, string> = {
+			'Content-Type': 'application/json'
+		};
+		if (modalSecret) {
+			headers['X-P3GO-Secret'] = modalSecret;
+		}
+		const resp = await fetch(modalUrl, {
+			method: 'POST',
+			headers,
+			body: JSON.stringify({
+				email: payload.email,
+				creator_type: payload.creatorType,
+				video_concept: payload.videoConcept?.trim().slice(0, 500) || '',
+				mode: 'toon3d'
+			})
+		});
+		if (!resp.ok) {
+			const txt = await resp.text().catch(() => '');
+			console.error(
+				JSON.stringify({
+					event: 'modal_trigger_error',
+					status: resp.status,
+					bodyPreview: txt.slice(0, 300)
+				})
+			);
+		}
+	} catch (err) {
+		console.error(
+			JSON.stringify({
+				event: 'modal_trigger_network_error',
+				error: err instanceof Error ? err.message : String(err)
+			})
+		);
+	}
 }
 
 export async function saveWaitlistEntry(payload: WaitlistPayload): Promise<WaitlistResult> {
@@ -162,6 +204,17 @@ export async function saveWaitlistEntry(payload: WaitlistPayload): Promise<Waitl
 	}
 
 	if (data.ok) {
+		const modalUrl = cfEnv?.MODAL_RENDER_WEBHOOK_URL || processEnv?.MODAL_RENDER_WEBHOOK_URL;
+		const modalSecret = cfEnv?.MODAL_WEBHOOK_SECRET || processEnv?.MODAL_WEBHOOK_SECRET;
+		if (modalUrl) {
+			const jobPromise = triggerModalRender(payload, modalUrl, modalSecret);
+			if (typeof waitUntil === 'function') {
+				waitUntil(jobPromise);
+			} else {
+				void jobPromise;
+			}
+		}
+
 		return {
 			ok: true,
 			status: 'created',

@@ -8,6 +8,7 @@ import multiprocessing as mp
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -35,9 +36,15 @@ def _render_worker(args: tuple[int, str, str, int, int, int, int, str]) -> int:
     data = json.loads(Path(timeline_path).read_text(encoding="utf-8"))
     chrome_path = _find_chrome()
 
+    chrome_args = ["--use-gl=angle", "--disable-dev-shm-usage"]
+    if sys.platform == "linux":
+        chrome_args.extend(["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox"])
+    else:
+        chrome_args.append("--enable-gpu-rasterization")
+
     launch_kwargs: dict[str, Any] = {
         "headless": True,
-        "args": ["--use-gl=angle", "--enable-gpu-rasterization", "--disable-dev-shm-usage"],
+        "args": chrome_args,
     }
     if chrome_path:
         launch_kwargs["executable_path"] = chrome_path
