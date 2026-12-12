@@ -1,18 +1,45 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 
-	type Character = {
+	type FreeScenePreview = {
+		id: string;
+		label: string;
+		image: string;
+		alt: string;
+	};
+
+	type ProCharacter = {
 		id: string;
 		handle: string;
 		name: string;
 		role: string;
 		badge: string;
 		image: string;
-		quote: string;
 		accent: string;
 	};
 
-	const characters: Character[] = [
+	const freeScenePreviews: FreeScenePreview[] = [
+		{
+			id: 'boss',
+			label: 'ฉากบอสกดไลก์!',
+			image: '/images/toon3d/toon3d-boss.webp',
+			alt: 'ตัวอย่างคลิป Free Mode 2.5D หัวกลมแอนิเมชัน ฉากตั้มช็อกเมื่อบอสมากดไลก์'
+		},
+		{
+			id: 'bedroom',
+			label: 'ฉากลาป่วย',
+			image: '/images/toon3d/toon3d-bedroom.webp',
+			alt: 'ตัวอย่างคลิป Free Mode 2.5D หัวกลมแอนิเมชัน ฉากตั้มแกล้งลาป่วยกับเจ้าถุงเงินในห้องนอน'
+		},
+		{
+			id: 'mall',
+			label: 'ฉากเดินห้าง',
+			image: '/images/toon3d/toon3d-mall.webp',
+			alt: 'ตัวอย่างคลิป Free Mode 2.5D หัวกลมแอนิเมชัน ฉากตั้มถือแก้วกาแฟเดินเล่นในห้าง'
+		}
+	];
+
+	const proCharacters: ProCharacter[] = [
 		{
 			id: 'tum',
 			handle: '@tum',
@@ -20,8 +47,7 @@
 			role: 'พนักงานออฟฟิศสายปั่น',
 			badge: 'Master Lock #2546162',
 			image: '/images/characters/tum.webp',
-			quote: '“เจ้านายทักตอน 5 โมง 59... ชีวิตออฟฟิศมันเศร้า แต่ยอดวิวต้องปัง!”',
-			accent: 'from-sky-500/20 to-indigo-500/20 border-sky-400/30'
+			accent: 'from-sky-500/15 to-indigo-500/15 border-sky-400/25'
 		},
 		{
 			id: 'prae',
@@ -30,8 +56,7 @@
 			role: 'สาวออฟฟิศสุดคิ้วท์',
 			badge: 'Master Lock #2560358',
 			image: '/images/characters/prae.webp',
-			quote: '“พี่ตั้มคะ ไฟล์งานรอบนี้แก้เป็น Final_v9 แล้วนะคะ…”',
-			accent: 'from-rose-500/20 to-pink-500/20 border-rose-400/30'
+			accent: 'from-rose-500/15 to-pink-500/15 border-rose-400/25'
 		},
 		{
 			id: 'thungngoen',
@@ -40,8 +65,7 @@
 			role: 'แมวส้มสายมองแรง',
 			badge: 'Master Lock #2546163',
 			image: '/images/characters/thungngoen.webp',
-			quote: '“มนุษย์จะทำงานอีกนานไหม ข้าวเปียกยังไม่เทเลยนะ”',
-			accent: 'from-amber-500/20 to-orange-500/20 border-amber-400/30'
+			accent: 'from-amber-500/15 to-orange-500/15 border-amber-400/25'
 		}
 	];
 
@@ -53,17 +77,18 @@
 	] as const;
 
 	const planOptions = [
-		{ value: 'free_first', label: 'โหมดฟรี (เปิดใช้งาน)', disabled: false },
-		{ value: 'pro_credits', label: 'โหมด Pro (เร็วๆ นี้)', disabled: true },
+		{ value: 'free_first', label: 'โหมดฟรี 2.5D (เปิดใช้งาน)', disabled: false },
+		{ value: 'pro_credits', label: 'โหมด Pro 2D (เร็วๆ นี้)', disabled: true },
 		{ value: 'agency', label: 'หลายช่อง / ร้านค้า (เร็วๆ นี้)', disabled: true }
 	] as const;
 
-	const TIKTOK_DEMO_URL = 'https://www.tiktok.com/@tum.office/video/7716121930599845172';
-	const TIKTOK_VIDEO_ID = '7716121930599845172';
+	const TIKTOK_PRO_DEMO_URL = 'https://www.tiktok.com/@tum.office/video/7716121930599845172';
+	const FREE_DEMO_VIDEO_URL = '/videos/toon3d-demo.mp4';
 
-	let activeCharacterIndex = $state(0);
-	let activeCharacter = $derived(characters[activeCharacterIndex]);
-	let showTikTokEmbed = $state(false);
+	let activePreviewIndex = $state(0);
+	let activePreview = $derived(freeScenePreviews[activePreviewIndex]);
+	let playPhoneVideo = $state(false);
+	let showStep1Video = $state(false);
 
 	let email = $state('');
 	let creatorType = $state<(typeof creatorOptions)[number]['value']>('comedy');
@@ -174,22 +199,22 @@
 </script>
 
 <svelte:head>
-	<title>P3GO — สร้างคลิปเว็บตูนพากย์ไทย แนวตั้ง ตัวละครหน้าไม่เพี้ยนด้วย AI</title>
+	<title>P3GO — สร้างคลิปการ์ตูนพากย์ไทย แนวตั้ง ด้วย AI ฟรี</title>
 	<link rel="canonical" href="https://p3go.com/" />
 	<meta
 		name="description"
-		content="เว็บ AI สร้างวิดีโอการ์ตูนสั้น/เว็บตูนพากย์ไทยแนวตั้ง สำหรับ TikTok, Reels และ Shorts ล็อกหน้าตัวละครไม่เพี้ยน เสียงพากย์ไทยธรรมชาติ + SFX ตบมุกคมๆ พาดหัวไทยไม่สระลอย"
+		content="เว็บ AI สร้างคลิปการ์ตูนแอนิเมชันพากย์ไทยแนวตั้ง สำหรับ TikTok, Reels และ Shorts เริ่มใช้ฟรีด้วยสไตล์ 2.5D หัวกลมขยับปาก Lip-Sync หรือรออัปเกรดโหมด Pro เว็บตูน 2D Manhwa"
 	/>
 	<meta property="og:url" content="https://p3go.com/" />
-	<meta property="og:title" content="P3GO — สร้างคลิปเว็บตูนพากย์ไทย แนวตั้ง ด้วย AI" />
+	<meta property="og:title" content="P3GO — สร้างคลิปการ์ตูนพากย์ไทย แนวตั้ง ด้วย AI ฟรี" />
 	<meta
 		property="og:description"
-		content="ล็อกหน้าตัวละครประจำช่องไม่เพี้ยนทุกตอน พากย์ไทยธรรมชาติ + SFX ตบมุก พร้อมลง TikTok/Reels/Shorts ทันที"
+		content="พิมพ์แค่ไอเดียคลิป ได้แอนิเมชัน 2.5D ขยับปากพากย์ไทย + SFX ตบมุก + พาดหัวไทยไม่สระลอย พร้อมลง TikTok/Reels/Shorts ทันที"
 	/>
-	<meta property="og:image" content="https://p3go.com/images/characters/tum.webp" />
+	<meta property="og:image" content="https://p3go.com/images/toon3d/toon3d-boss.webp" />
 	<meta property="og:type" content="website" />
 	<meta name="twitter:card" content="summary_large_image" />
-	<meta name="twitter:image" content="https://p3go.com/images/characters/tum.webp" />
+	<meta name="twitter:image" content="https://p3go.com/images/toon3d/toon3d-boss.webp" />
 </svelte:head>
 
 <div class="relative min-h-dvh overflow-x-clip bg-zinc-950 text-zinc-100">
@@ -215,7 +240,7 @@
 
 			<nav aria-label="เมนูหลัก" class="hidden items-center gap-6 text-sm text-zinc-300 md:flex">
 				<a href="#features" class="transition hover:text-white">จุดเด่น</a>
-				<a href="#characters" class="transition hover:text-white">ตัวอย่างตัวละคร</a>
+				<a href="#pro-preview" class="transition hover:text-white">โหมด Pro (เร็วๆ นี้)</a>
 				<a href="#pricing" class="transition hover:text-white">โหมดฟรี vs Pro</a>
 			</nav>
 
@@ -223,33 +248,40 @@
 				href="#waitlist"
 				class="rounded-full bg-orange-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-orange-400 sm:text-sm"
 			>
-				จองสิทธิ์ใช้ฟรี
+				ลองสร้างคลิปฟรี
 			</a>
 		</div>
 	</header>
 
 	<main>
 		<!-- Hero -->
-		<section class="mx-auto grid max-w-6xl items-center gap-8 px-4 pt-5 pb-12 sm:gap-12 sm:px-6 sm:pt-12 sm:pb-16 lg:grid-cols-12 lg:pt-20 lg:pb-24">
+		<section
+			class="mx-auto grid max-w-6xl items-center gap-8 px-4 pt-5 pb-12 sm:gap-12 sm:px-6 sm:pt-12 sm:pb-16 lg:grid-cols-12 lg:pt-20 lg:pb-24"
+		>
 			<div class="lg:col-span-7">
 				<div
 					class="mb-3 inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3 py-1 text-[11px] font-medium text-orange-300 sm:mb-5 sm:px-3.5 sm:text-xs"
 				>
 					<span class="size-2 shrink-0 rounded-full bg-orange-400"></span>
-					เปิดจอง Early Access — รับเครดิตสร้างคลิปฟรี
+					เปิดให้ลองฟรีแล้ว — โหมดแอนิเมชัน 2.5D หัวกลมขยับปาก Lip-Sync
 				</div>
 
-				<h1 class="text-[26px] leading-snug font-bold tracking-tight text-white sm:text-5xl sm:leading-[1.15]">
-					สร้างคลิปเว็บตูนพากย์ไทย <span class="bg-gradient-to-r from-orange-400 via-pink-400 to-amber-300 bg-clip-text text-transparent">แนวตั้ง</span><br />
-					ตัวละครหน้าไม่เพี้ยนทุกตอน
+				<h1
+					class="text-[26px] leading-snug font-bold tracking-tight text-white sm:text-5xl sm:leading-[1.15]"
+				>
+					สร้างคลิปเว็บตูนพากย์ไทย <span
+						class="bg-gradient-to-r from-orange-400 via-pink-400 to-amber-300 bg-clip-text text-transparent"
+						>แนวตั้ง</span
+					><br />
+					ตัวละครขยับปากพากย์ไทยอัตโนมัติ
 				</h1>
 
 				<p class="mt-2.5 max-w-xl text-sm leading-relaxed text-zinc-300 sm:mt-5 sm:text-lg">
-					พิมพ์แค่ไอเดียหรือพล็อตสั้นๆ ระบบ AI จัดให้ครบตั้งแต่แตกฉาก ล็อกหน้าตัวละครประจำช่อง
-					พากย์เสียงไทยธรรมชาติ + SFX ตบมุกคมๆ พร้อมพาดหัวไทยสวยไม่บังแคปชัน TikTok
+					พิมพ์แค่ไอเดียหรือพล็อตสั้นๆ ระบบ AI จัดให้ครบตั้งแต่แตกฉาก แอนิเมชัน 2.5D ขยับปากตามเสียงจริง
+					พากย์ไทย + SFX ตบมุกคมๆ พร้อมพาดหัวไทยสวยไม่สระลอย ไม่บังแคปชัน TikTok
 				</p>
 
-				<!-- Mobile Above-the-Fold Quick CTA (keeps desktop unchanged) -->
+				<!-- Mobile Above-the-Fold Quick CTA -->
 				<div class="mt-4 flex items-center gap-2 sm:hidden">
 					<a
 						href="#waitlist"
@@ -257,27 +289,37 @@
 					>
 						ลองสร้างคลิปฟรีเลย ↓
 					</a>
-					<a
-						href={TIKTOK_DEMO_URL}
-						target="_blank"
-						rel="noopener noreferrer"
-						class="shrink-0 rounded-xl border border-white/15 bg-zinc-900 px-3.5 py-3 text-xs font-semibold text-zinc-100 transition hover:bg-zinc-800"
+					<button
+						type="button"
+						onclick={() => {
+							showStep1Video = true;
+							document.getElementById('waitlist')?.scrollIntoView({ behavior: 'smooth' });
+						}}
+						class="shrink-0 cursor-pointer rounded-xl border border-white/15 bg-zinc-900 px-3.5 py-3 text-xs font-semibold text-zinc-100 transition hover:bg-zinc-800"
 					>
-						▶ ดูตัวอย่าง
-					</a>
+						▶ ดูคลิปตัวอย่าง
+					</button>
 				</div>
 
-				<!-- 3 USP pills (compact inline chips on mobile, 3 cards on desktop) -->
-				<ul class="mt-3.5 flex flex-wrap gap-1.5 text-xs text-zinc-200 sm:mt-6 sm:grid sm:grid-cols-3 sm:gap-2.5 sm:text-sm">
-					<li class="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 sm:gap-2 sm:rounded-xl sm:px-3 sm:py-2.5">
+				<!-- 3 USP pills -->
+				<ul
+					class="mt-3.5 flex flex-wrap gap-1.5 text-xs text-zinc-200 sm:mt-6 sm:grid sm:grid-cols-3 sm:gap-2.5 sm:text-sm"
+				>
+					<li
+						class="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 sm:gap-2 sm:rounded-xl sm:px-3 sm:py-2.5"
+					>
 						<span aria-hidden="true" class="text-orange-400">✓</span>
-						<span>ล็อกหน้าตัวละครไม่เพี้ยน</span>
+						<span>แอนิเมชัน 2.5D ขยับปากจริง</span>
 					</li>
-					<li class="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 sm:gap-2 sm:rounded-xl sm:px-3 sm:py-2.5">
+					<li
+						class="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 sm:gap-2 sm:rounded-xl sm:px-3 sm:py-2.5"
+					>
 						<span aria-hidden="true" class="text-pink-400">✓</span>
 						<span>พากย์ไทย + SFX ตบมุก</span>
 					</li>
-					<li class="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 sm:gap-2 sm:rounded-xl sm:px-3 sm:py-2.5">
+					<li
+						class="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 sm:gap-2 sm:rounded-xl sm:px-3 sm:py-2.5"
+					>
 						<span aria-hidden="true" class="text-sky-400">✓</span>
 						<span>ฟอนต์ไทยไม่สระลอย</span>
 					</li>
@@ -322,7 +364,7 @@
 							</div>
 							<input type="hidden" name="utmSource" value={utmSource} />
 
-							<!-- Step 1: Watch real TikTok sample video -->
+							<!-- Step 1: Watch real Free Mode 2.5D video (+ Pro Mode TikTok reference) -->
 							<div class="rounded-xl border border-white/10 bg-zinc-950/70 p-4">
 								<div class="flex flex-wrap items-center justify-between gap-2">
 									<div class="flex items-center gap-2.5">
@@ -331,46 +373,50 @@
 										>
 											1
 										</span>
-										<p class="text-sm font-semibold text-white">ดูตัวอย่างวิดีโอจริง</p>
+										<p class="text-sm font-semibold text-white">
+											ดูตัวอย่างวิดีโอ Free Mode (2.5D ขยับปากได้)
+										</p>
 									</div>
-									<div class="flex items-center gap-2">
+									<div class="flex flex-wrap items-center gap-2">
 										<button
 											type="button"
-											onclick={() => (showTikTokEmbed = !showTikTokEmbed)}
+											onclick={() => (showStep1Video = !showStep1Video)}
 											class="cursor-pointer rounded-lg border border-orange-400/40 bg-orange-500/15 px-3 py-1.5 text-xs font-medium text-orange-200 transition hover:bg-orange-500/25"
 										>
-											{showTikTokEmbed ? 'ซ่อนตัวเล่นวิดีโอ' : '▶ เล่นตัวอย่างที่นี่'}
+											{showStep1Video ? 'ซ่อนตัวเล่นวิดีโอ' : '▶ เล่นตัวอย่าง Free'}
 										</button>
 										<a
-											href={TIKTOK_DEMO_URL}
+											href={TIKTOK_PRO_DEMO_URL}
 											target="_blank"
 											rel="noopener noreferrer"
-											class="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-white/10"
+											class="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-white/10 hover:text-white"
 										>
-											เปิดบน TikTok ↗
+											ดูตัวอย่าง Pro บน TikTok ↗
 										</a>
 									</div>
 								</div>
 								<p class="mt-1.5 pl-8.5 text-xs text-zinc-400">
-									ชมสไตล์ภาพ เสียงพากย์ไทย และจังหวะ SFX ตบมุกจากช่อง <span class="text-zinc-200">@tum.office</span>
+									คลิกเล่นตัวอย่างแอนิเมชัน 2.5D + เสียงพากย์ไทย + SFX ได้ทันที (หรือกดดูสไตล์ 2D Manhwa ของโหมด Pro บน TikTok <span class="text-zinc-200">@tum.office</span>)
 								</p>
 
-								{#if showTikTokEmbed}
-									<div class="mt-3 overflow-hidden rounded-xl border border-white/10 bg-black">
-										<iframe
-											src={`https://www.tiktok.com/embed/v2/${TIKTOK_VIDEO_ID}`}
-											title="ตัวอย่างคลิปเว็บตูนพากย์ไทย @tum.office"
-											class="mx-auto h-[540px] w-full max-w-[325px]"
-											allow="encrypted-media; picture-in-picture"
-											allowfullscreen
-											loading="lazy"
-										></iframe>
+								{#if showStep1Video}
+									<div class="mt-3 overflow-hidden rounded-xl border border-white/15 bg-black">
+										<!-- svelte-ignore a11y_media_has_caption -->
+										<video
+											src={FREE_DEMO_VIDEO_URL}
+											poster="/images/toon3d/toon3d-boss.webp"
+											controls
+											autoplay
+											playsinline
+											preload="metadata"
+											class="mx-auto aspect-[9/16] max-h-[480px] w-auto bg-black"
+										></video>
 									</div>
 								{/if}
 							</div>
 
 							<!-- Step 2: Input video concept or choose genre -->
-							<div class="rounded-xl border border-white/10 bg-zinc-950/70 p-4 space-y-3.5">
+							<div class="space-y-3.5 rounded-xl border border-white/10 bg-zinc-950/70 p-4">
 								<div class="flex items-center gap-2.5">
 									<span
 										class="grid size-6 shrink-0 place-items-center rounded-full bg-pink-500 text-xs font-bold text-white"
@@ -379,7 +425,7 @@
 									</span>
 									<div>
 										<p class="text-sm font-semibold text-white">
-											พิมพ์ไอเดีย/พล็อตคลิปแรก หรือเลือกแนวที่อยากทำ — เราจะสร้างให้
+											พิมพ์ไอเดีย/พล็อตคลิปแรก หรือเลือกแนวที่อยากทำ — เราจะสร้างให้ฟรี
 										</p>
 									</div>
 								</div>
@@ -425,7 +471,7 @@
 											rows="2"
 											maxlength="500"
 											bind:value={videoConcept}
-											placeholder="เช่น ตั้มรีบปิดงานตอน 17:59 แต่ไฟดับลืมกดเซฟ แล้วเจ้าถุงเงินหันมามองแรง..."
+											placeholder="เช่น ตั้มแกล้งไลน์ลาป่วยแต่ดันโพสต์รูปเดินห้าง แล้วเจ้านายมากดไลก์พร้อมคอมเมนต์..."
 											class="mt-1.5 w-full resize-y rounded-xl border border-white/15 bg-zinc-900 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-orange-400 focus:outline-none"
 										></textarea>
 									</div>
@@ -433,7 +479,7 @@
 							</div>
 
 							<!-- Step 3: Email for download link delivery -->
-							<div class="rounded-xl border border-white/10 bg-zinc-950/70 p-4 space-y-3">
+							<div class="space-y-3 rounded-xl border border-white/10 bg-zinc-950/70 p-4">
 								<div class="flex items-center gap-2.5">
 									<span
 										class="grid size-6 shrink-0 place-items-center rounded-full bg-sky-500 text-xs font-bold text-zinc-950"
@@ -488,7 +534,7 @@
 
 									<fieldset class="pt-1">
 										<legend class="mb-1.5 text-xs font-medium text-zinc-400">
-											สนใจใช้งานระยะยาวแบบไหน?
+											โหมดที่เลือกใช้งาน
 										</legend>
 										<div class="grid gap-1.5 sm:grid-cols-3">
 											{#each planOptions as plan}
@@ -526,75 +572,87 @@
 				</div>
 			</div>
 
-			<!-- Right column: 9:16 Vertical Phone Preview (LCP image with fetchpriority="high") -->
+			<!-- Right column: 9:16 Vertical Phone Preview of REAL Free Mode 2.5D Animated Output -->
 			<div class="flex flex-col items-center lg:col-span-5">
+				<div class="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
+					<span class="size-2 rounded-full bg-emerald-400"></span>
+					ตัวอย่างผลงานจริงจาก Free Mode (2.5D ขยับปากได้)
+				</div>
+
 				<div
 					class="relative w-full max-w-[310px] overflow-hidden rounded-[2.25rem] border-[6px] border-zinc-800 bg-zinc-900 shadow-2xl shadow-orange-500/15"
 				>
-					<!-- 9:16 Canvas -->
 					<div class="relative aspect-[9/16] w-full overflow-hidden bg-zinc-950">
-						<!-- Top-zone Thai headline & time badge (never collides with TikTok bottom caption) -->
-						<div class="absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/85 via-black/50 to-transparent px-4 pt-5 pb-8">
-							<div class="flex items-center justify-between text-[11px] font-semibold">
-								<span class="rounded-full bg-amber-400 px-2.5 py-0.5 text-zinc-950">
-									17:59 น. · ออฟฟิศ
+						{#if playPhoneVideo}
+							<!-- svelte-ignore a11y_media_has_caption -->
+							<video
+								src={FREE_DEMO_VIDEO_URL}
+								poster={activePreview.image}
+								controls
+								autoplay
+								playsinline
+								class="h-full w-full object-cover"
+							></video>
+							<button
+								type="button"
+								onclick={() => (playPhoneVideo = false)}
+								aria-label="ปิดวิดีโอตัวอย่าง"
+								class="absolute top-3 right-3 z-30 cursor-pointer rounded-full bg-black/75 px-2.5 py-1 text-xs font-medium text-white backdrop-blur hover:bg-black"
+							>
+								✕ ปิด
+							</button>
+						{:else}
+							<img
+								src={activePreview.image}
+								alt={activePreview.alt}
+								width="720"
+								height="1280"
+								fetchpriority="high"
+								decoding="async"
+								class="h-full w-full object-cover transition duration-300"
+							/>
+
+							<!-- Center Play CTA button overlay -->
+							<button
+								type="button"
+								onclick={() => (playPhoneVideo = true)}
+								aria-label="เล่นคลิปตัวอย่าง Free Mode พร้อมเสียงพากย์ไทย"
+								class="group absolute inset-0 z-20 flex cursor-pointer items-center justify-center bg-black/15 transition hover:bg-black/25"
+							>
+								<span
+									class="flex items-center gap-2 rounded-full border border-white/30 bg-zinc-950/85 px-4 py-2.5 text-xs font-semibold text-white shadow-xl backdrop-blur-md transition group-hover:scale-105 group-hover:bg-orange-500 group-hover:text-zinc-950"
+								>
+									▶ เล่นคลิปตัวอย่าง (มีเสียง)
 								</span>
-								<span class="rounded-full border border-white/20 bg-black/50 px-2 py-0.5 text-zinc-200">
-									60 FPS · ไม่มีซับบังจอ
-								</span>
+							</button>
+
+							<!-- Safe zone indicator for TikTok caption -->
+							<div
+								class="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex h-11 items-center justify-center bg-gradient-to-t from-black/85 to-transparent text-[10px] text-zinc-300"
+							>
+								เว้นโซนล่างโล่ง ไม่บังแถบแคปชัน TikTok / Reels
 							</div>
-							<p class="mt-2.5 text-center text-lg leading-snug font-bold text-white drop-shadow">
-								เมื่อเจ้านายทักก่อนเลิกงาน 1 นาที!
-							</p>
-						</div>
-
-						<!-- Character artwork -->
-						<img
-							src={activeCharacter.image}
-							alt={`ตัวละคร ${activeCharacter.name} (${activeCharacter.handle}) สไตล์เว็บตูนไทย`}
-							width="537"
-							height="800"
-							fetchpriority="high"
-							decoding="async"
-							class="h-full w-full object-cover object-top transition duration-300"
-						/>
-
-						<!-- Speech bubble & SFX badge (safe above TikTok bottom area) -->
-						<div class="absolute inset-x-3 bottom-14 z-20 rounded-2xl border border-white/20 bg-zinc-950/85 p-3 backdrop-blur-md">
-							<div class="flex items-center justify-between gap-2 text-[11px]">
-								<span class="font-semibold text-orange-300">
-									{activeCharacter.name} ({activeCharacter.handle})
-								</span>
-								<span class="rounded bg-pink-500/20 px-1.5 py-0.5 text-[10px] font-medium text-pink-300">
-									🔊 SFX: ตึกโป๊ะ!
-								</span>
-							</div>
-							<p class="mt-1 text-xs leading-relaxed text-zinc-100">
-								{activeCharacter.quote}
-							</p>
-						</div>
-
-						<!-- Safe zone indicator for TikTok caption -->
-						<div class="absolute inset-x-0 bottom-0 z-10 flex h-11 items-center justify-center bg-gradient-to-t from-black/90 to-transparent text-[10px] text-zinc-400">
-							เว้นโซนล่างโล่ง ไม่บังแถบแคปชัน TikTok / Reels
-						</div>
+						{/if}
 					</div>
 				</div>
 
-				<!-- Interactive character switcher -->
-				<div class="mt-4 flex items-center gap-2" role="tablist" aria-label="สลับดูตัวละครตัวอย่าง">
-					{#each characters as char, idx}
+				<!-- Scene snapshot switcher -->
+				<div class="mt-4 flex flex-wrap items-center justify-center gap-2" role="tablist" aria-label="สลับดูฉากตัวอย่าง Free Mode">
+					{#each freeScenePreviews as preview, idx}
 						<button
 							type="button"
 							role="tab"
-							aria-selected={activeCharacterIndex === idx}
-							onclick={() => (activeCharacterIndex = idx)}
-							class="cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-medium transition {activeCharacterIndex ===
-							idx
+							aria-selected={!playPhoneVideo && activePreviewIndex === idx}
+							onclick={() => {
+								playPhoneVideo = false;
+								activePreviewIndex = idx;
+							}}
+							class="cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium transition {!playPhoneVideo &&
+							activePreviewIndex === idx
 								? 'border-orange-400 bg-orange-500/20 text-orange-200'
 								: 'border-white/15 bg-zinc-900 text-zinc-400 hover:border-white/30 hover:text-zinc-200'}"
 						>
-							{char.name}
+							{preview.label}
 						</button>
 					{/each}
 				</div>
@@ -612,18 +670,22 @@
 
 				<div class="mt-10 grid gap-5 md:grid-cols-3">
 					<article class="rounded-2xl border border-white/10 bg-zinc-950/70 p-6">
-						<div class="mb-3 inline-flex size-10 items-center justify-center rounded-xl bg-orange-500/15 text-lg text-orange-400">
-							🎭
+						<div
+							class="mb-3 inline-flex size-10 items-center justify-center rounded-xl bg-orange-500/15 text-lg text-orange-400"
+						>
+							🎬
 						</div>
-						<h3 class="text-lg font-semibold text-white">1. Master Character Lock</h3>
+						<h3 class="text-lg font-semibold text-white">1. แอนิเมชัน 2.5D ขยับจริง หน้าไม่เพี้ยน</h3>
 						<p class="mt-2 text-sm leading-relaxed text-zinc-400">
-							สร้างตัวละครประจำช่องครั้งเดียว ใช้ซ้ำได้ทุกตอน หน้าตา ทรงผม และชุดไม่เพี้ยนข้ามฉาก
-							พร้อมระบบ Vision QA ตรวจภาพให้อัตโนมัติก่อนเรนเดอร์
+							โหมดฟรีมาพร้อมตัวละครหัวกลมขยับปาก Lip-Sync ตามเสียงพูดจริงในฉาก 3D Toon พร้อมมุมกล้องแพน-ซูม
+							หน้าตาตัวละครคงที่ 100% ทุกตอน (และรองรับสไตล์ Manhwa 2D ในโหมด Pro)
 						</p>
 					</article>
 
 					<article class="rounded-2xl border border-white/10 bg-zinc-950/70 p-6">
-						<div class="mb-3 inline-flex size-10 items-center justify-center rounded-xl bg-pink-500/15 text-lg text-pink-400">
+						<div
+							class="mb-3 inline-flex size-10 items-center justify-center rounded-xl bg-pink-500/15 text-lg text-pink-400"
+						>
 							🎙️
 						</div>
 						<h3 class="text-lg font-semibold text-white">2. พากย์ไทยธรรมชาติ + SFX ตบมุก</h3>
@@ -634,7 +696,9 @@
 					</article>
 
 					<article class="rounded-2xl border border-white/10 bg-zinc-950/70 p-6">
-						<div class="mb-3 inline-flex size-10 items-center justify-center rounded-xl bg-sky-500/15 text-lg text-sky-400">
+						<div
+							class="mb-3 inline-flex size-10 items-center justify-center rounded-xl bg-sky-500/15 text-lg text-sky-400"
+						>
 							✨
 						</div>
 						<h3 class="text-lg font-semibold text-white">3. พาดหัวไทยสวย ไม่บังแคปชัน</h3>
@@ -647,29 +711,43 @@
 			</div>
 		</section>
 
-		<!-- Cast Showcase (Master Characters) -->
-		<section id="characters" class="py-16 sm:py-20">
+		<!-- Pro Mode Coming Soon Showcase (2D Manhwa Master Characters) -->
+		<section id="pro-preview" class="py-16 sm:py-20">
 			<div class="mx-auto max-w-6xl px-4 sm:px-6">
 				<div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
 					<div>
+						<div class="mb-2 inline-flex items-center gap-2 rounded-full border border-white/15 bg-zinc-900 px-3 py-1 text-xs font-medium text-zinc-300">
+							🔒 Pro Mode — เร็วๆ นี้ (Coming Soon)
+						</div>
 						<h2 class="text-2xl font-bold text-white sm:text-3xl">
-							ตัวอย่างแก๊งตัวละครที่ล็อกหน้าไว้แล้ว
+							อัปเกรดสไตล์เว็บตูน 2D Manhwa เต็มรูปแบบในโหมด Pro
 						</h2>
 						<p class="mt-2 text-sm text-zinc-400 sm:text-base">
-							สร้างเป็นซีรีส์ต่อตอนได้ทันที — หรืออัปโหลด/ออกแบบตัวละครประจำช่องของคุณเองในโหมด Pro
+							ระบบ Master Character Lock ล็อกหน้าตัวละคร 2D หล่อ-สวยไม่เพี้ยนทุกฉาก พร้อม AI วาดฉากอิสระระดับ 1080p 60 FPS
 						</p>
 					</div>
+					<a
+						href={TIKTOK_PRO_DEMO_URL}
+						target="_blank"
+						rel="noopener noreferrer"
+						class="shrink-0 self-start rounded-full border border-white/15 bg-zinc-900 px-4 py-2 text-xs font-semibold text-zinc-200 transition hover:border-orange-400/50 hover:text-white sm:self-auto"
+					>
+						ดูตัวอย่างคลิปโหมด Pro บน TikTok ↗
+					</a>
 				</div>
 
 				<div class="mt-8 grid gap-6 sm:grid-cols-3">
-					{#each characters as char}
+					{#each proCharacters as char}
 						<article
-							class="group overflow-hidden rounded-2xl border bg-gradient-to-b {char.accent} p-4 transition hover:-translate-y-1"
+							class="group relative overflow-hidden rounded-2xl border bg-gradient-to-b {char.accent} p-4 opacity-90 transition hover:opacity-100"
 						>
+							<span class="absolute top-6 right-6 z-10 rounded-full border border-white/20 bg-zinc-950/85 px-2.5 py-0.5 text-[10px] font-semibold text-zinc-200 backdrop-blur">
+								Pro · เร็วๆ นี้
+							</span>
 							<div class="overflow-hidden rounded-xl bg-zinc-950">
 								<img
 									src={char.image}
-									alt={`Character sheet ${char.name} (${char.handle})`}
+									alt={`ตัวอย่างตัวละครโหมด Pro ${char.name} (${char.handle}) สไตล์เว็บตูน 2D Manhwa`}
 									width="537"
 									height="800"
 									loading="lazy"
@@ -697,27 +775,35 @@
 		<section id="pricing" class="border-t border-white/10 bg-zinc-900/40 py-16 sm:py-20">
 			<div class="mx-auto max-w-5xl px-4 sm:px-6">
 				<div class="text-center">
-					<h2 class="text-2xl font-bold text-white sm:text-3xl">เริ่มใช้งานฟรี อัปเกรดเมื่อพร้อมปั้นช่องจริงจัง</h2>
+					<h2 class="text-2xl font-bold text-white sm:text-3xl">
+						เริ่มใช้งานฟรี อัปเกรดเมื่อพร้อมปั้นช่องจริงจัง
+					</h2>
 					<p class="mt-2 text-sm text-zinc-400 sm:text-base">
-						รองรับเติมเครดิตผ่าน PromptPay QR ไม่มีผูกมัดรายเดือน
+						เริ่มทดลองสร้างคลิป 2.5D ฟรีได้ทันทีวันนี้ ไม่มีผูกมัดรายเดือน
 					</p>
 				</div>
 
 				<div class="mt-10 grid gap-6 md:grid-cols-2">
-					<div class="flex flex-col justify-between rounded-2xl border border-orange-400/40 bg-gradient-to-b from-orange-500/10 to-zinc-950/90 p-6">
+					<div
+						class="flex flex-col justify-between rounded-2xl border border-orange-400/40 bg-gradient-to-b from-orange-500/10 to-zinc-950/90 p-6"
+					>
 						<div>
 							<div class="flex items-center justify-between gap-2">
-								<h3 class="text-lg font-bold text-white">Free Mode (คลังฉากสำเร็จรูป)</h3>
-								<span class="rounded-full bg-orange-500 px-3 py-1 text-xs font-semibold text-zinc-950">
+								<h3 class="text-lg font-bold text-white">Free Mode (2.5D หัวกลมขยับปาก)</h3>
+								<span
+									class="rounded-full bg-orange-500 px-3 py-1 text-xs font-semibold text-zinc-950"
+								>
 									เปิดให้ใช้ฟรีตอนนี้
 								</span>
 							</div>
-							<p class="mt-2 text-sm text-zinc-300">เหมาะสำหรับลองปั้นคลิปแรกและทดสอบไอเดียบทพากย์</p>
+							<p class="mt-2 text-sm text-zinc-300">
+								แอนิเมชัน 2.5D ขยับปาก Lip-Sync ในฉาก 3D Toon เหมาะสำหรับปั้นคลิปเล่าเรื่องและตลกสั้นๆ
+							</p>
 							<ul class="mt-5 space-y-2.5 text-sm text-zinc-200">
-								<li>✓ เลือกตัวละครและฉากจากคลัง Puppet / Sprite</li>
-								<li>✓ เสียงพากย์ไทยธรรมชาติ + SFX ตบมุก</li>
-								<li>✓ ความละเอียด 720p 30 FPS (15–20 วินาที)</li>
-								<li>✓ รับ Welcome Credits ทันทีที่เปิดรอบทดลอง</li>
+								<li>✓ ตัวละคร 2.5D หัวกลมขยับปากตามเสียงพูดจริง + กะพริบตา</li>
+								<li>✓ ฉาก 3D Toon สำเร็จรูปพร้อมกล้องแพน-ซูม</li>
+								<li>✓ เสียงพากย์ไทยธรรมชาติ + SFX ตบมุก (ไม่มี BGM)</li>
+								<li>✓ ความละเอียด 720p 30 FPS ไม่มีลายน้ำ</li>
 							</ul>
 						</div>
 						<a
@@ -730,30 +816,44 @@
 
 					<div
 						aria-disabled="true"
-						class="flex flex-col justify-between rounded-2xl border border-white/10 bg-zinc-950/50 p-6 opacity-60"
+						class="flex flex-col justify-between rounded-2xl border border-white/10 bg-zinc-950/50 p-6 opacity-65"
 					>
 						<div>
 							<div class="flex items-center justify-between gap-2">
-								<h3 class="text-lg font-bold text-zinc-300">Pro Mode (AI วาดฉากอิสระ)</h3>
-								<span class="rounded-full border border-white/15 bg-zinc-800 px-3 py-1 text-xs font-semibold text-zinc-400">
+								<h3 class="text-lg font-bold text-zinc-300">Pro Mode (เว็บตูน 2D Manhwa)</h3>
+								<span
+									class="rounded-full border border-white/15 bg-zinc-800 px-3 py-1 text-xs font-semibold text-zinc-400"
+								>
 									เร็วๆ นี้
 								</span>
 							</div>
-							<p class="mt-2 text-sm text-zinc-400">สำหรับครีเอเตอร์และร้านค้าที่ต้องการคุณภาพระดับลงช่องหลัก</p>
+							<p class="mt-2 text-sm text-zinc-400">
+								สำหรับครีเอเตอร์และร้านค้าที่ต้องการภาพวาด 2D Manhwa หล่อ-สวย เจนฉากอิสระระดับลงช่องหลัก
+							</p>
 							<ul class="mt-5 space-y-2.5 text-sm text-zinc-400">
-								<li>✓ AI วาดฉากใหม่ตามพล็อตอิสระทุกตอน</li>
-								<li>✓ บันทึก Master Character ประจำช่องถาวร</li>
-								<li>✓ 1080×1920 Full HD 60 FPS คมชัดระดับลงช่องหลัก</li>
+								<li>✓ AI วาดฉากเว็บตูน 2D Manhwa ใหม่ตามพล็อตอิสระทุกตอน</li>
+								<li>✓ บันทึก Master Character ประจำช่องถาวร (หน้าไม่เพี้ยน)</li>
+								<li>✓ 1080×1920 Full HD 60 FPS + เสียงพากย์ไทยพรีเมียม</li>
 								<li>✓ เรนเดอร์บน Cloud แล้วส่งลิงก์ดาวน์โหลดเข้าอีเมลทันที</li>
 							</ul>
 						</div>
-						<button
-							type="button"
-							disabled
-							class="mt-6 w-full cursor-not-allowed rounded-xl border border-white/10 bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-zinc-500"
-						>
-							ยังไม่เปิดให้บริการ (Coming Soon)
-						</button>
+						<div class="mt-6 space-y-2">
+							<button
+								type="button"
+								disabled
+								class="w-full cursor-not-allowed rounded-xl border border-white/10 bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-zinc-500"
+							>
+								ยังไม่เปิดให้บริการ (Coming Soon)
+							</button>
+							<a
+								href={TIKTOK_PRO_DEMO_URL}
+								target="_blank"
+								rel="noopener noreferrer"
+								class="block text-center text-xs text-zinc-400 underline underline-offset-4 transition hover:text-zinc-200"
+							>
+								ดูตัวอย่างคลิปโหมด Pro บน TikTok ↗
+							</a>
+						</div>
 					</div>
 				</div>
 
@@ -762,7 +862,7 @@
 						href="#waitlist"
 						class="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-zinc-200"
 					>
-						จองสิทธิ์ Early Access ฟรีตอนนี้ ↑
+						ลองส่งไอเดียสร้างคลิปฟรีตอนนี้ ↑
 					</a>
 				</div>
 			</div>
