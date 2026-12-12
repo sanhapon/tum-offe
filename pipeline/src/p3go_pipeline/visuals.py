@@ -71,7 +71,7 @@ def generate_scene_image(
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY is required for Gemini Image generation in --mode ai.")
 
-    model_name = os.getenv("GEMINI_IMAGE_MODEL", "gemini-2.5-flash-image")
+    model_name = os.getenv("GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image")
     client = genai.Client(api_key=api_key)
 
     char_notes = "\n".join(
@@ -143,7 +143,9 @@ def run_vision_qa(
     if not api_key:
         return QAVerdict(passed=True, issues=[], fix_instruction="")
 
-    model_name = os.getenv("GEMINI_TEXT_MODEL", "gemini-2.5-flash")
+    model_name = os.getenv("GEMINI_TEXT_MODEL", "gemini-3.5-flash-lite")
+    if model_name == "gemini-2.5-flash":
+        model_name = "gemini-3.5-flash-lite"
     client = genai.Client(api_key=api_key)
 
     contents: list[object] = []

@@ -310,13 +310,18 @@ def _generate_with_groq(user_prompt: str, api_key: str) -> tuple[StoryPlan, str]
     return _sanitize_tum_naming(plan), f"groq:{model_name}"
 
 
-def _generate_with_gemini(user_prompt: str, api_key: str) -> StoryPlan:
-    model_name = os.getenv("GEMINI_TEXT_MODEL", "gemini-2.5-flash")
+DEFAULT_GEMINI_TEXT_MODEL = "gemini-3.5-flash-lite"
+
+
+def _generate_with_gemini(user_prompt: str, api_key: str) -> tuple[StoryPlan, str]:
+    model_name = os.getenv("GEMINI_TEXT_MODEL", DEFAULT_GEMINI_TEXT_MODEL).strip() or DEFAULT_GEMINI_TEXT_MODEL
+    if model_name == "gemini-2.5-flash":
+        model_name = DEFAULT_GEMINI_TEXT_MODEL
     client = genai.Client(api_key=api_key)
 
     response = client.models.generate_content(
         model=model_name,
-        contents=f"Create a hilarious 5-scene vertical Thai comedy webtoon episode from this concept:\n\n{user_prompt}",
+        contents=f"สร้างสคริปต์ 5 ฉากภาษาไทยที่เป็นธรรมชาติและฮาแบบครีเอเตอร์ TikTok จากพล็อตนี้:\n\n{user_prompt}",
         config=types.GenerateContentConfig(
             system_instruction=DIRECTOR_SYSTEM_PROMPT,
             response_mime_type="application/json",
@@ -329,7 +334,7 @@ def _generate_with_gemini(user_prompt: str, api_key: str) -> StoryPlan:
         raise RuntimeError("Director Agent (Gemini) returned an empty response.")
 
     plan = StoryPlan.model_validate_json(response.text)
-    return _sanitize_tum_naming(plan)
+    return _sanitize_tum_naming(plan), f"gemini:{model_name}"
 
 
 def generate_story_plan(
@@ -352,19 +357,19 @@ def generate_story_plan(
     if llm_provider == "gemini":
         if not gemini_key:
             raise RuntimeError("GEMINI_API_KEY is not set in pipeline/.env (or environment).")
-        return _generate_with_gemini(user_prompt, gemini_key), f"gemini:{os.getenv('GEMINI_TEXT_MODEL', 'gemini-2.5-flash')}"
+        return _generate_with_gemini(user_prompt, gemini_key)
 
-    # llm_provider == "auto": prefer Groq in free/toon3d if GROQ_API_KEY is set, else Gemini, else offline demo
+    # llm_provider == "auto": prefer Gemini if GEMINI_API_KEY is set (best Thai quality), else Groq, else demo
     if mode in ("free", "toon3d"):
+        if gemini_key:
+            return _generate_with_gemini(user_prompt, gemini_key)
         if groq_key:
             return _generate_with_groq(user_prompt, groq_key)
-        if gemini_key:
-            return _generate_with_gemini(user_prompt, gemini_key), f"gemini:{os.getenv('GEMINI_TEXT_MODEL', 'gemini-2.5-flash')}"
         return _sanitize_tum_naming(build_demo_story(user_prompt)), "demo-fallback"
 
     # mode == "ai"
     if gemini_key:
-        return _generate_with_gemini(user_prompt, gemini_key), f"gemini:{os.getenv('GEMINI_TEXT_MODEL', 'gemini-2.5-flash')}"
+        return _generate_with_gemini(user_prompt, gemini_key)
     if groq_key:
         return _generate_with_groq(user_prompt, groq_key)
     raise RuntimeError(
