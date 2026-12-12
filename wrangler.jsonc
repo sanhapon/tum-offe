@@ -5,6 +5,11 @@
 	"compatibility_flags": ["nodejs_als"],
 	"keep_vars": true,
 	"observability": {
-		"enabled": true
+		"enabled": true,
+		"logs": {
+			"enabled": true,
+			"invocation_logs": false,
+			"persist": true
+		}
 	}
 }
