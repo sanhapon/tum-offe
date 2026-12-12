@@ -10,25 +10,26 @@ from google.genai import types
 
 from .schemas import DialogueLine, SceneSpec, StoryPlan
 
-DIRECTOR_SYSTEM_PROMPT = """You are an elite Thai vertical comedy webtoon (9:16 TikTok/Reels/Shorts) director for the "ตั้ม" (Tum) office comedy series.
+DIRECTOR_SYSTEM_PROMPT = """You are an elite Thai vertical comedy/storytelling short-video (9:16 TikTok/Reels/Shorts) director.
 
 STRICT RULES:
-1. Character naming: ALWAYS call him "ตั้ม" — NEVER use "ไอ้ตั้ม" anywhere in headlines or dialogues.
-2. Available recurring cast:
-   - tum (ตั้ม): witty charming mid-20s Thai male office worker, light-blue shirt & loosened navy tie.
-   - prae (น้องแพร): cute polite 24-year-old female office coworker with round gold-wire glasses & pastel pink cardigan.
-   - boss (บอส): calm deadpan male corporate manager in charcoal suit.
-   - thungngoen (เจ้าถุงเงิน): chubby orange tabby cat with red collar & gold bell, iconic deadpan side-eye.
-3. Episode pacing:
+1. Respect the user's plot and character names! If the user names a protagonist (e.g. "ชัย", "สมชาย", "น้องมิ้น"), write the story about THAT character. Only use "ตั้ม" if the user mentions "ตั้ม" or leaves the protagonist unnamed. Whenever "ตั้ม" is used, ALWAYS write "ตั้ม" — NEVER "ไอ้ตั้ม".
+2. Map characters to our 4 actor/voice IDs in `characters` and `dialogues[].speaker`:
+   - tum: main young male lead / protagonist (e.g. ชัย, ตั้ม, ชายหนุ่ม).
+   - prae: young female character / friend / coworker (e.g. น้องแพร, แฟนคลับ, เพื่อนหญิง).
+   - boss: older/serious male character / creditor / boss / authority figure.
+   - thungngoen: sarcastic cat / comedic sidekick commentator.
+3. Episode pacing & Thai quality:
    - Output 5 scenes (b01..b05) targeting ~22–28 seconds total spoken duration.
-   - Scene b01 MUST hook in the first 2 seconds with a relatable setup or punchy twist.
-   - Every dialogue line must sound like natural, snappy spoken Thai (no robotic/formal textbook Thai).
-   - Final scene (b05) ends with a hilarious punchline + short engaging Thai question to spark TikTok comments.
-4. Typography & Visual safety:
+   - Scene b01 MUST hook in the first 2 seconds with a punchy relatable twist.
+   - CRITICAL THAI QUALITY: Every Thai headline and dialogue MUST be 100% natural, grammatically correct, typo-free modern spoken Thai. Double-check every Thai character name against the user's prompt (e.g. if the prompt says "ชัย", NEVER misspell it as "เชฟ"). Do NOT invent nonsense Thai words.
+   - Final scene (b05) ends with a memorable punchline + short engaging Thai question to spark TikTok comments.
+4. Explicit visual direction per scene:
+   - Set `setting` (`bedroom` / `mall` / `office`), `mood` (`happy` / `neutral` / `shock` / `angry` / `deadpan`), and `pose` (`selfie` / `phone_text` / `coffee_strut` / `panic` / `idle`) to match the exact emotion of that beat!
    - `headline` is placed in the TOP banner (max 34 Thai chars, punchy, NO quotes).
-   - `time_badge` is a crisp top-left pill like "08:30 น. · คอนโด" or "14:15 น. · ห้างดัง".
-   - `visual_prompt` MUST be in detailed English, describing a 9:16 vertical Korean-Thai comedy webtoon manhwa illustration, keeping the top 22% clean/uncluttered for the Thai headline banner, and explicitly forbidding any text, speech bubbles, or watermarks inside the generated image.
-5. SFX: Pick the best punchy cartoon SFX tag per scene (no BGM is used; SFX carries the comedy timing).
+   - `time_badge` is a crisp top-left pill like "14:00 น. · ห้างหรู" or "22:30 น. · ห้องเช่า".
+   - `visual_prompt` MUST be in detailed English, describing a 9:16 vertical comedy illustration, keeping the top 22% clean/uncluttered for the Thai headline banner, and forbidding text inside the image.
+5. SFX: Pick ONLY from the allowed `sfx` enum values (`sparkle_shock`, `slap_punch`, `pop_cool`, `phone_ring`, `elevator_ding`, `record_scratch`, `swoosh_zoom`, `awkward_chime`, `dramatic_boom`, `notification_ping`).
 """
 
 
@@ -69,6 +70,9 @@ def build_demo_story(user_prompt: str) -> StoryPlan:
                     characters=["tum", "thungngoen"],
                     visual_prompt="Vertical 9:16 Korean-Thai comedy webtoon manhwa illustration of Tum lying smugly in bed texting on smartphone while chubby orange tabby cat Thungngoen gives him an unimpressed deadpan side-eye, bright morning bedroom sunlight, clean uncluttered upper 22% area, no text or speech bubbles.",
                     time_of_day="morning",
+                    setting="bedroom",
+                    mood="happy",
+                    pose="phone_text",
                     sfx="notification_ping",
                     camera_motion="zoom_in",
                     pause_after_sec=0.38,
@@ -86,6 +90,9 @@ def build_demo_story(user_prompt: str) -> StoryPlan:
                     characters=["tum"],
                     visual_prompt="Vertical 9:16 Korean-Thai comedy webtoon manhwa illustration of Tum dressed sharply holding iced coffee strutting confidently through a bright luxury Bangkok shopping mall, sparkles around him, afternoon indoor daylight, clean uncluttered upper 22%, no text.",
                     time_of_day="afternoon",
+                    setting="mall",
+                    mood="happy",
+                    pose="coffee_strut",
                     sfx="pop_cool",
                     camera_motion="pan_right",
                     pause_after_sec=0.38,
@@ -103,6 +110,9 @@ def build_demo_story(user_prompt: str) -> StoryPlan:
                     characters=["tum"],
                     visual_prompt="Vertical 9:16 Korean-Thai comedy webtoon manhwa illustration of Tum striking a handsome selfie pose at a trendy mall cafe holding up his smartphone with proud smile, warm cafe lighting, clean uncluttered upper 22%, no text.",
                     time_of_day="afternoon",
+                    setting="mall",
+                    mood="happy",
+                    pose="selfie",
                     sfx="swoosh_zoom",
                     camera_motion="zoom_out",
                     pause_after_sec=0.36,
@@ -124,6 +134,9 @@ def build_demo_story(user_prompt: str) -> StoryPlan:
                     characters=["tum", "boss"],
                     visual_prompt="Vertical 9:16 Korean-Thai comedy webtoon manhwa split dramatic comedy shot: Tum freezing in pale comic horror staring at his glowing phone while deadpan Boss in charcoal suit smiles coldly in background overlay, dramatic shock lines, clean upper 22%, no text.",
                     time_of_day="afternoon",
+                    setting="mall",
+                    mood="shock",
+                    pose="panic",
                     sfx="sparkle_shock",
                     camera_motion="punch_zoom",
                     pause_after_sec=0.42,
@@ -141,6 +154,9 @@ def build_demo_story(user_prompt: str) -> StoryPlan:
                     characters=["tum", "thungngoen"],
                     visual_prompt="Vertical 9:16 Korean-Thai comedy webtoon manhwa illustration of Tum clutching his chest dramatically sweating bullets in comedic panic in the mall while chubby orange cat Thungngoen appears in a funny deadpan reaction vignette, clean upper 22%, no text.",
                     time_of_day="afternoon",
+                    setting="mall",
+                    mood="shock",
+                    pose="panic",
                     sfx="dramatic_boom",
                     camera_motion="zoom_in",
                     pause_after_sec=0.40,
@@ -213,52 +229,85 @@ def build_demo_story(user_prompt: str) -> StoryPlan:
     )
 
 
-def _generate_with_groq(user_prompt: str, api_key: str) -> StoryPlan:
-    model_name = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
-    schema_hint = json.dumps(StoryPlan.model_json_schema(), ensure_ascii=False)
+DEFAULT_GROQ_MODEL = "qwen/qwen3.8-27b"
+FALLBACK_GROQ_MODEL = "openai/gpt-oss-120b"
 
-    system_msg = (
-        f"{DIRECTOR_SYSTEM_PROMPT}\n\n"
-        "OUTPUT FORMAT: Return ONLY a single valid JSON object matching this exact JSON Schema "
-        "(no markdown fences, no commentary):\n"
-        f"{schema_hint}"
-    )
+COMPACT_JSON_SPEC = """Return ONLY valid JSON with this exact structure (5 scenes, b01..b05):
+{
+  "episode_slug": "ascii_snake_case",
+  "title_th": "ชื่อตอนภาษาไทยสั้นๆ",
+  "hook_summary": "สรุปพล็อต 1 ประโยค",
+  "scenes": [
+    {
+      "id": "b01",
+      "time_badge": "14:00 น. · ห้างหรู",
+      "headline": "พาดหัวไทยสั้นๆ ไม่เกิน 32 ตัวอักษร",
+      "dialogues": [{"speaker": "tum", "text": "บทพากย์ภาษาไทยธรรมชาติ"}],
+      "characters": ["tum"],
+      "visual_prompt": "Short English 9:16 comedy illustration prompt",
+      "time_of_day": "afternoon",
+      "setting": "mall",
+      "mood": "happy",
+      "pose": "selfie",
+      "sfx": "pop_cool",
+      "camera_motion": "zoom_in",
+      "pause_after_sec": 0.38
+    }
+  ]
+}"""
 
-    resp = httpx.post(
+
+def _call_groq_once(user_prompt: str, api_key: str, model_name: str) -> httpx.Response:
+    system_msg = f"{DIRECTOR_SYSTEM_PROMPT}\n\n{COMPACT_JSON_SPEC}"
+    body: dict[str, object] = {
+        "model": model_name,
+        "temperature": 0.7,
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {"role": "system", "content": system_msg},
+            {
+                "role": "user",
+                "content": f"สร้างสคริปต์ 5 ฉากภาษาไทยที่ถูกต้องเป็นธรรมชาติ ไม่มีคำสะกดผิด จากพล็อตนี้:\n{user_prompt}",
+            },
+        ],
+    }
+    if "qwen" in model_name:
+        # Stay safely inside Groq free-tier 1,000 OTPM cap & disable verbose thinking tokens
+        body["max_completion_tokens"] = 900
+        body["reasoning_effort"] = "none"
+
+    return httpx.post(
         "https://api.groq.com/openai/v1/chat/completions",
         headers={
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
         },
-        json={
-            "model": model_name,
-            "temperature": 0.75,
-            "response_format": {"type": "json_object"},
-            "messages": [
-                {"role": "system", "content": system_msg},
-                {
-                    "role": "user",
-                    "content": (
-                        "Create a hilarious 5-scene vertical Thai comedy webtoon episode JSON from this concept:\n\n"
-                        f"{user_prompt}"
-                    ),
-                },
-            ],
-        },
+        json=body,
         timeout=45.0,
     )
+
+
+def _generate_with_groq(user_prompt: str, api_key: str) -> tuple[StoryPlan, str]:
+    model_name = os.getenv("GROQ_MODEL", DEFAULT_GROQ_MODEL).strip() or DEFAULT_GROQ_MODEL
+    if model_name == "llama-3.3-70b-versatile":
+        model_name = DEFAULT_GROQ_MODEL
+
+    resp = _call_groq_once(user_prompt, api_key, model_name)
+    if resp.status_code in (400, 429) and model_name != FALLBACK_GROQ_MODEL:
+        model_name = FALLBACK_GROQ_MODEL
+        resp = _call_groq_once(user_prompt, api_key, model_name)
+
     if resp.status_code >= 400:
         raise RuntimeError(f"Groq API error ({resp.status_code}): {resp.text[:300]}")
 
     payload = resp.json()
     content = payload["choices"][0]["message"]["content"]
-    # Strip optional reasoning <think>...</think> blocks if using Qwen3/DeepSeek on Groq
     content = re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL).strip()
     if content.startswith("```"):
         content = re.sub(r"^```(?:json)?\s*|\s*```$", "", content, flags=re.DOTALL).strip()
 
     plan = StoryPlan.model_validate_json(content)
-    return _sanitize_tum_naming(plan)
+    return _sanitize_tum_naming(plan), f"groq:{model_name}"
 
 
 def _generate_with_gemini(user_prompt: str, api_key: str) -> StoryPlan:
@@ -298,7 +347,7 @@ def generate_story_plan(
     if llm_provider == "groq":
         if not groq_key:
             raise RuntimeError("GROQ_API_KEY is not set in pipeline/.env (or environment).")
-        return _generate_with_groq(user_prompt, groq_key), f"groq:{os.getenv('GROQ_MODEL', 'llama-3.3-70b-versatile')}"
+        return _generate_with_groq(user_prompt, groq_key)
 
     if llm_provider == "gemini":
         if not gemini_key:
@@ -308,7 +357,7 @@ def generate_story_plan(
     # llm_provider == "auto": prefer Groq in free/toon3d if GROQ_API_KEY is set, else Gemini, else offline demo
     if mode in ("free", "toon3d"):
         if groq_key:
-            return _generate_with_groq(user_prompt, groq_key), f"groq:{os.getenv('GROQ_MODEL', 'llama-3.3-70b-versatile')}"
+            return _generate_with_groq(user_prompt, groq_key)
         if gemini_key:
             return _generate_with_gemini(user_prompt, gemini_key), f"gemini:{os.getenv('GEMINI_TEXT_MODEL', 'gemini-2.5-flash')}"
         return _sanitize_tum_naming(build_demo_story(user_prompt)), "demo-fallback"
@@ -317,7 +366,7 @@ def generate_story_plan(
     if gemini_key:
         return _generate_with_gemini(user_prompt, gemini_key), f"gemini:{os.getenv('GEMINI_TEXT_MODEL', 'gemini-2.5-flash')}"
     if groq_key:
-        return _generate_with_groq(user_prompt, groq_key), f"groq:{os.getenv('GROQ_MODEL', 'llama-3.3-70b-versatile')}"
+        return _generate_with_groq(user_prompt, groq_key)
     raise RuntimeError(
         "Neither GEMINI_API_KEY nor GROQ_API_KEY is set. Put one in pipeline/.env or run with --mode toon3d / --mode free."
     )

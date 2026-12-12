@@ -911,25 +911,32 @@
 
   function inferSceneSetup(beat, idx) {
     const txt = ((beat.headline || '') + ' ' + (beat.time_badge || '') + ' ' + (beat.sfx || '')).toLowerCase();
-    let env = 'mall';
-    if (txt.includes('ห้องนอน') || txt.includes('เตียง') || txt.includes('คอนโด')) env = 'bedroom';
-    else if (txt.includes('ออฟฟิศ') || txt.includes('ประชุม') || txt.includes('โต๊ะ')) env = 'office';
+    let env = beat.setting || 'mall';
+    if (!beat.setting) {
+      if (txt.includes('ห้องนอน') || txt.includes('เตียง') || txt.includes('คอนโด')) env = 'bedroom';
+      else if (txt.includes('ออฟฟิศ') || txt.includes('ประชุม') || txt.includes('โต๊ะ')) env = 'office';
+    }
 
     const sfx = beat.sfx || '';
-    const isShock = sfx === 'sparkle_shock' || sfx === 'dramatic_boom' || txt.includes('ช็อก') || txt.includes('ป่วยจริง');
-    const isSelfie = txt.includes('โซเชียล') || txt.includes('เซลฟี่') || sfx === 'swoosh_zoom';
-    const isMallHappy = txt.includes('ห้าง') && !isShock;
-    const isBossBeat = txt.includes('บอส') || (beat.characters || []).includes('boss');
+    const tumMood = beat.mood || (sfx === 'dramatic_boom' ? 'shock' : 'happy');
+    const tumPose = beat.pose || (tumMood === 'shock' ? 'panic' : 'idle');
+    const isShock = tumMood === 'shock' || tumMood === 'angry';
+    const isBossBeat = (beat.characters || []).includes('boss');
     const hasCat = (beat.characters || []).includes('thungngoen');
     const hasPrae = (beat.characters || []).includes('prae');
+    const bossMood = isShock ? 'angry' : 'deadpan';
 
-    let tumMood = 'happy', tumPose = 'idle', bossMood = 'deadpan';
-    if (idx === 0 && env === 'bedroom') { tumMood = 'happy'; tumPose = 'phone_text'; }
-    else if (isSelfie) { tumMood = 'happy'; tumPose = 'selfie'; }
-    else if (isMallHappy) { tumMood = 'happy'; tumPose = 'coffee_strut'; }
-    else if (isShock) { tumMood = 'shock'; tumPose = 'panic'; bossMood = 'angry'; }
-
-    return { env, isShock, isBossBeat, hasCat, hasPrae, tumMood, tumPose, bossMood, showNotif: isBossBeat };
+    return {
+      env,
+      isShock,
+      isBossBeat,
+      hasCat,
+      hasPrae,
+      tumMood,
+      tumPose,
+      bossMood,
+      showNotif: sfx === 'notification_ping' || (isBossBeat && sfx === 'sparkle_shock')
+    };
   }
 
   window.bootHeadless = (data, w, h) => {

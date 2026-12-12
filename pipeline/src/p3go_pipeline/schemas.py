@@ -1,10 +1,13 @@
 from __future__ import annotations
 
-from typing import Literal, TypedDict
-from pydantic import BaseModel, Field
+from typing import Any, Literal, TypedDict, get_args
+from pydantic import BaseModel, Field, field_validator
 
 SpeakerId = Literal["tum", "prae", "boss", "thungngoen", "narrator"]
 TimeOfDay = Literal["morning", "noon", "afternoon", "evening", "night"]
+SceneMood = Literal["happy", "neutral", "shock", "angry", "deadpan"]
+SceneSetting = Literal["bedroom", "mall", "office"]
+ScenePose = Literal["idle", "phone_text", "selfie", "coffee_strut", "panic"]
 SfxTag = Literal[
     "sparkle_shock",
     "slap_punch",
@@ -51,9 +54,51 @@ class SceneSpec(BaseModel):
         )
     )
     time_of_day: TimeOfDay = Field(default="afternoon")
+    setting: SceneSetting = Field(
+        default="mall",
+        description="3D room setting: 'bedroom' (home/condo), 'mall' (cafe/luxury mall/studio), or 'office' (workplace)",
+    )
+    mood: SceneMood = Field(
+        default="neutral",
+        description="Lead character facial expression: 'happy' (smug/flexing/smiling), 'neutral', 'shock' (panicked/busted), 'angry', or 'deadpan'",
+    )
+    pose: ScenePose = Field(
+        default="idle",
+        description="Lead character gesture/prop: 'selfie', 'phone_text', 'coffee_strut', 'panic', or 'idle'",
+    )
     sfx: SfxTag = Field(default="sparkle_shock")
     camera_motion: CameraMotion = Field(default="zoom_in")
     pause_after_sec: float = Field(default=0.38, ge=0.2, le=0.8)
+
+    @field_validator("time_of_day", mode="before")
+    @classmethod
+    def _coerce_tod(cls, v: Any) -> str:
+        return v if v in get_args(TimeOfDay) else "afternoon"
+
+    @field_validator("setting", mode="before")
+    @classmethod
+    def _coerce_setting(cls, v: Any) -> str:
+        return v if v in get_args(SceneSetting) else "mall"
+
+    @field_validator("mood", mode="before")
+    @classmethod
+    def _coerce_mood(cls, v: Any) -> str:
+        return v if v in get_args(SceneMood) else "neutral"
+
+    @field_validator("pose", mode="before")
+    @classmethod
+    def _coerce_pose(cls, v: Any) -> str:
+        return v if v in get_args(ScenePose) else "idle"
+
+    @field_validator("sfx", mode="before")
+    @classmethod
+    def _coerce_sfx(cls, v: Any) -> str:
+        return v if v in get_args(SfxTag) else "pop_cool"
+
+    @field_validator("camera_motion", mode="before")
+    @classmethod
+    def _coerce_cam(cls, v: Any) -> str:
+        return v if v in get_args(CameraMotion) else "zoom_in"
 
 
 class StoryPlan(BaseModel):
