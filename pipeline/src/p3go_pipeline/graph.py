@@ -8,7 +8,7 @@ from typing import Literal
 
 from langgraph.graph import END, START, StateGraph
 
-from .audio import generate_tts_line, mix_episode_audio
+from .audio import generate_tts_line, mix_episode_audio, resolve_tts_provider
 from .characters import CharacterCatalog
 from .director import generate_story_plan
 from .renderer import render_final_video
@@ -31,7 +31,12 @@ def _append_log(state: PipelineState, msg: str) -> list[str]:
 
 def director_node(state: PipelineState) -> PipelineState:
     mode = state.get("mode", "ai")
-    story = generate_story_plan(state["user_prompt"], mode=mode)
+    llm_provider = state.get("llm_provider", "auto")
+    story, used_llm = generate_story_plan(
+        state["user_prompt"],
+        mode=mode,
+        llm_provider=llm_provider,
+    )
 
     base_out = Path(state["output_dir"]) / story.episode_slug
     base_out.mkdir(parents=True, exist_ok=True)
@@ -40,7 +45,7 @@ def director_node(state: PipelineState) -> PipelineState:
     )
 
     cost = float(state.get("estimated_cost_thb", 0.0))
-    if mode == "ai":
+    if used_llm.startswith("gemini:"):
         cost += COST_THB_DIRECTOR
 
     return {
@@ -49,7 +54,7 @@ def director_node(state: PipelineState) -> PipelineState:
         "estimated_cost_thb": round(cost, 2),
         "logs": _append_log(
             state,
-            f"[1/5 Director] Planned {len(story.scenes)} scenes: '{story.title_th}' ({story.episode_slug})",
+            f"[1/5 Director ({used_llm})] Planned {len(story.scenes)} scenes: '{story.title_th}' ({story.episode_slug})",
         ),
     }
 
@@ -103,6 +108,9 @@ def produce_assets_node(state: PipelineState) -> PipelineState:
         )
         return ("image", scene_id, path)
 
+    tts_provider = state.get("tts_provider", "auto")
+    resolved_tts = resolve_tts_provider(mode, tts_provider)
+
     def _job_tts(idx: int, scene_id: str, line_idx: int) -> tuple[str, str, int, str, Path]:
         scene = story.scenes[idx]
         line = scene.dialogues[line_idx]
@@ -114,6 +122,7 @@ def produce_assets_node(state: PipelineState) -> PipelineState:
             out_wav=wav_path,
             mode=mode,
             speaker=line.speaker,
+            tts_provider=tts_provider,
             demo_index=idx,
         )
         return ("tts", scene_id, line_idx, line.speaker, wav_path)
@@ -131,7 +140,7 @@ def produce_assets_node(state: PipelineState) -> PipelineState:
             if not is_retry_pass:
                 for l_idx in range(len(scene.dialogues)):
                     futures.append(pool.submit(_job_tts, idx, scene.id, l_idx))
-                    if mode == "ai":
+                    if resolved_tts == "gemini":
                         cost += COST_THB_PER_TTS_LINE
 
         tts_collector: dict[str, dict[int, tuple[str, str]]] = {}
@@ -155,7 +164,7 @@ def produce_assets_node(state: PipelineState) -> PipelineState:
             entry["audio_speakers"] = [sp for sp, _ in ordered]
             entry["audio_paths"] = [p for _, p in ordered]
 
-    stage_label = "[3/5 Assets Retry]" if is_retry_pass else "[3/5 Assets Fan-out]"
+    stage_label = "[3/5 Assets Retry]" if is_retry_pass else f"[3/5 Assets Fan-out (tts={resolved_tts})]"
     return {
         "assets": assets,
         "failed_scene_ids": [],
@@ -245,6 +254,7 @@ def render_node(state: PipelineState) -> PipelineState:
         out_dir=out_dir,
         fps=fps,
         mode=mode,
+        tts_provider=state.get("tts_provider", "auto"),
     )
     timeline_path = out_dir / "timeline.json"
     timeline_path.write_text(json.dumps(timeline_data, ensure_ascii=False, indent=2), encoding="utf-8")

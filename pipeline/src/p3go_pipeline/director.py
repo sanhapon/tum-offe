@@ -1,8 +1,10 @@
-"""Stage 1: Story & Hook Director Agent (Gemini 2.5 Flash structured JSON output)."""
+"""Stage 1: Story & Hook Director Agent (Groq or Gemini 2.5 Flash structured JSON output)."""
 from __future__ import annotations
 
+import json
 import os
 import re
+import httpx
 from google import genai
 from google.genai import types
 
@@ -211,19 +213,55 @@ def build_demo_story(user_prompt: str) -> StoryPlan:
     )
 
 
-def generate_story_plan(user_prompt: str, mode: str = "ai") -> StoryPlan:
-    if mode == "demo":
-        return _sanitize_tum_naming(build_demo_story(user_prompt))
+def _generate_with_groq(user_prompt: str, api_key: str) -> StoryPlan:
+    model_name = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+    schema_hint = json.dumps(StoryPlan.model_json_schema(), ensure_ascii=False)
 
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
-        if mode in ("free", "toon3d"):
-            # Free & Toon3D modes work 100% offline/0-setup if GEMINI_API_KEY isn't configured yet
-            return _sanitize_tum_naming(build_demo_story(user_prompt))
-        raise RuntimeError(
-            "GEMINI_API_KEY is not set. Put it in pipeline/.env or run with --mode free / --mode demo."
-        )
+    system_msg = (
+        f"{DIRECTOR_SYSTEM_PROMPT}\n\n"
+        "OUTPUT FORMAT: Return ONLY a single valid JSON object matching this exact JSON Schema "
+        "(no markdown fences, no commentary):\n"
+        f"{schema_hint}"
+    )
 
+    resp = httpx.post(
+        "https://api.groq.com/openai/v1/chat/completions",
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+        },
+        json={
+            "model": model_name,
+            "temperature": 0.75,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {"role": "system", "content": system_msg},
+                {
+                    "role": "user",
+                    "content": (
+                        "Create a hilarious 5-scene vertical Thai comedy webtoon episode JSON from this concept:\n\n"
+                        f"{user_prompt}"
+                    ),
+                },
+            ],
+        },
+        timeout=45.0,
+    )
+    if resp.status_code >= 400:
+        raise RuntimeError(f"Groq API error ({resp.status_code}): {resp.text[:300]}")
+
+    payload = resp.json()
+    content = payload["choices"][0]["message"]["content"]
+    # Strip optional reasoning <think>...</think> blocks if using Qwen3/DeepSeek on Groq
+    content = re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL).strip()
+    if content.startswith("```"):
+        content = re.sub(r"^```(?:json)?\s*|\s*```$", "", content, flags=re.DOTALL).strip()
+
+    plan = StoryPlan.model_validate_json(content)
+    return _sanitize_tum_naming(plan)
+
+
+def _generate_with_gemini(user_prompt: str, api_key: str) -> StoryPlan:
     model_name = os.getenv("GEMINI_TEXT_MODEL", "gemini-2.5-flash")
     client = genai.Client(api_key=api_key)
 
@@ -239,7 +277,47 @@ def generate_story_plan(user_prompt: str, mode: str = "ai") -> StoryPlan:
     )
 
     if not response.text:
-        raise RuntimeError("Director Agent returned an empty response.")
+        raise RuntimeError("Director Agent (Gemini) returned an empty response.")
 
     plan = StoryPlan.model_validate_json(response.text)
     return _sanitize_tum_naming(plan)
+
+
+def generate_story_plan(
+    user_prompt: str,
+    mode: str = "ai",
+    llm_provider: str = "auto",
+) -> tuple[StoryPlan, str]:
+    """Return (StoryPlan, provider_used_label)."""
+    if mode == "demo":
+        return _sanitize_tum_naming(build_demo_story(user_prompt)), "demo-offline"
+
+    groq_key = os.getenv("GROQ_API_KEY", "").strip()
+    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
+
+    if llm_provider == "groq":
+        if not groq_key:
+            raise RuntimeError("GROQ_API_KEY is not set in pipeline/.env (or environment).")
+        return _generate_with_groq(user_prompt, groq_key), f"groq:{os.getenv('GROQ_MODEL', 'llama-3.3-70b-versatile')}"
+
+    if llm_provider == "gemini":
+        if not gemini_key:
+            raise RuntimeError("GEMINI_API_KEY is not set in pipeline/.env (or environment).")
+        return _generate_with_gemini(user_prompt, gemini_key), f"gemini:{os.getenv('GEMINI_TEXT_MODEL', 'gemini-2.5-flash')}"
+
+    # llm_provider == "auto": prefer Groq in free/toon3d if GROQ_API_KEY is set, else Gemini, else offline demo
+    if mode in ("free", "toon3d"):
+        if groq_key:
+            return _generate_with_groq(user_prompt, groq_key), f"groq:{os.getenv('GROQ_MODEL', 'llama-3.3-70b-versatile')}"
+        if gemini_key:
+            return _generate_with_gemini(user_prompt, gemini_key), f"gemini:{os.getenv('GEMINI_TEXT_MODEL', 'gemini-2.5-flash')}"
+        return _sanitize_tum_naming(build_demo_story(user_prompt)), "demo-fallback"
+
+    # mode == "ai"
+    if gemini_key:
+        return _generate_with_gemini(user_prompt, gemini_key), f"gemini:{os.getenv('GEMINI_TEXT_MODEL', 'gemini-2.5-flash')}"
+    if groq_key:
+        return _generate_with_groq(user_prompt, groq_key), f"groq:{os.getenv('GROQ_MODEL', 'llama-3.3-70b-versatile')}"
+    raise RuntimeError(
+        "Neither GEMINI_API_KEY nor GROQ_API_KEY is set. Put one in pipeline/.env or run with --mode toon3d / --mode free."
+    )

@@ -50,18 +50,30 @@ async def _edge_tts_to_mp3(text: str, voice: str, rate: str, pitch: str, out_mp3
     await comm.save(str(out_mp3))
 
 
+def resolve_tts_provider(mode: str, tts_provider: str = "auto") -> str:
+    if tts_provider in ("edge", "gemini"):
+        return tts_provider
+    if mode == "demo":
+        return "demo"
+    if mode in ("free", "toon3d"):
+        return "edge"
+    return "gemini"
+
+
 def generate_tts_line(
     text: str,
     voice_name: str,
     out_wav: Path,
     mode: str = "ai",
     speaker: str = "tum",
+    tts_provider: str = "auto",
     demo_index: int = 0,
 ) -> Path:
     """Generate a single spoken Thai WAV line via Gemini TTS, free edge-tts, or demo clip."""
     out_wav.parent.mkdir(parents=True, exist_ok=True)
+    provider = resolve_tts_provider(mode, tts_provider)
 
-    if mode in ("free", "toon3d"):
+    if provider == "edge":
         ev, erate, epitch = EDGE_VOICES.get(speaker, EDGE_VOICES["tum"])
         tmp_mp3 = out_wav.with_suffix(".mp3")
         asyncio.run(_edge_tts_to_mp3(text, ev, erate, epitch, tmp_mp3))
@@ -84,7 +96,7 @@ def generate_tts_line(
         tmp_mp3.unlink(missing_ok=True)
         return out_wav
 
-    if mode == "demo":
+    if provider == "demo":
         # Reuse existing real Tum2D Thai VO samples if available locally, else synthesize crisp speech-cadence placeholder
         demo_candidates = ["b01.wav", "b02.wav", "b03.wav", "b04a_tum.wav", "b05.wav"]
         cand = DEMO_VO_DIR / demo_candidates[demo_index % len(demo_candidates)]
@@ -234,20 +246,22 @@ def mix_episode_audio(
     out_dir: Path,
     fps: int = 60,
     mode: str = "ai",
+    tts_provider: str = "auto",
 ) -> tuple[Path, dict[str, Any]]:
     """Deterministically mix all VO clips + punchy procedural SFX (NO BGM) and compute exact timeline."""
     cursor = 0.0
     timeline: list[dict[str, Any]] = []
     chunks: list[np.ndarray] = []
     sfx_events: list[tuple[float, float, str, int]] = []
+    resolved_tts = resolve_tts_provider(mode, tts_provider)
 
     for idx, scene in enumerate(story.scenes):
         line_pairs = scene_audio_files[scene.id]
         scene_chunks: list[np.ndarray] = []
         for l_idx, (speaker, wav_path) in enumerate(line_pairs):
             prof = catalog.get(speaker)
-            # In free/toon3d mode, edge-tts already applies our exact rate/pitch, so keep tempo=1.0
-            tempo = 1.0 if mode in ("free", "toon3d") else prof.voice_tempo
+            # edge-tts already applies our exact rate/pitch, so keep tempo=1.0
+            tempo = 1.0 if resolved_tts == "edge" else prof.voice_tempo
             clip = _normalize_vo_clip(
                 wav_path,
                 tempo=tempo,

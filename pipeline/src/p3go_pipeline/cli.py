@@ -35,6 +35,18 @@ def main() -> None:
         help="'toon3d' = 0 THB 2.5D Round-Head Lip-Sync + 3D Toon Scene (Rod Mai style); 'free' = 0 THB Comic Panels; 'ai' = Gemini API; 'demo' = offline",
     )
     parser.add_argument(
+        "--llm",
+        choices=("auto", "groq", "gemini"),
+        default="auto",
+        help="Director LLM provider: 'auto' (uses GROQ_API_KEY in free/toon3d if set, else GEMINI_API_KEY), 'groq', or 'gemini'",
+    )
+    parser.add_argument(
+        "--tts",
+        choices=("auto", "edge", "gemini"),
+        default="auto",
+        help="Voiceover TTS provider: 'auto' (edge-tts 0 THB for free/toon3d, gemini for ai), 'edge', or 'gemini'",
+    )
+    parser.add_argument(
         "--fps",
         type=int,
         default=None,
@@ -65,7 +77,7 @@ def main() -> None:
     console.print(
         Panel.fit(
             f"[bold orange1]P3GO Agentic Pipeline (Phase 1)[/bold orange1]\n"
-            f"Mode: [cyan]{args.mode.upper()}[/cyan] | Resolution: [cyan]{resolution[0]}x{resolution[1]} @ {fps} FPS[/cyan] | Max QA Retries: [cyan]{args.max_retries}[/cyan]\n"
+            f"Mode: [cyan]{args.mode.upper()}[/cyan] | LLM: [cyan]{args.llm}[/cyan] | TTS: [cyan]{args.tts}[/cyan] | Resolution: [cyan]{resolution[0]}x{resolution[1]} @ {fps} FPS[/cyan]\n"
             f"Prompt: [white]{args.prompt}[/white]",
             border_style="orange1",
         )
@@ -78,6 +90,8 @@ def main() -> None:
         {
             "user_prompt": args.prompt,
             "mode": args.mode,
+            "llm_provider": args.llm,
+            "tts_provider": args.tts,
             "output_dir": args.out,
             "max_qa_retries": args.max_retries,
             "fps": fps,

@@ -87,6 +87,8 @@ class PipelineState(TypedDict, total=False):
     # Inputs
     user_prompt: str
     mode: Literal["ai", "free", "toon3d", "demo"]
+    llm_provider: Literal["auto", "groq", "gemini"]
+    tts_provider: Literal["auto", "edge", "gemini"]
     output_dir: str
     max_qa_retries: int
     fps: int
